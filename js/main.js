@@ -1,1072 +1,398 @@
-// Ronak Bisht portfolio: interactions.
-// Smooth scroll (Lenis) + GSAP ScrollTrigger drive the scene colours and reveals; the drum loads
-// Three.js on demand, so a blocked CDN only costs the 3D, never the page.
+// Ronak Bisht · the room. Scroll drives the camera; this file wires the page to the 3D world.
+import { World, SHOTS } from './world/world.js?v=11';
+import { hot, clamp } from './world/kit.js';
+import { Sound } from './sound.js?v=1';
+import { EMAIL, VIDEOS, DESIGNS, STORY } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const html = document.documentElement;
+const { gsap, Lenis } = window;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const pad = n => String(n).padStart(2, '0');
-const EMAIL = 'ronakbisht84@gmail.com';
-const { gsap, ScrollTrigger, Lenis } = window;
+const touch = matchMedia('(hover: none)').matches;
+const N = SHOTS.length;
+const NAMES = ['The room', 'Work', 'Designs', 'Toolkit', 'About', 'Story', 'Contact'];
+const pad = (n) => String(n).padStart(2, '0');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-if (!gsap || !ScrollTrigger) html.classList.remove('boot');
-window.__rbBoot = true; // tells the failsafe in index.html that the opening is handled here
+const sound = new Sound();
+let world = null, lenis = null, shot = 0, locked = 0;
 
-/* ---------- Content ---------- */
-const V = (id, title, meta) => ({
-  type: 'video', id, title, meta,
-  loop: `assets/video/${id}-loop.mp4`, poster: `assets/video/${id}-poster.jpg`, src: `assets/video/${id}.mp4`,
-});
-// Showcase designs: a full-size image for the viewer and a card cut to the drum's shape.
-const W = (id, title, meta) => ({ type: 'image', id, img: `assets/img/work/${id}-card.jpg`, src: `assets/img/work/${id}.jpg`, title, meta });
-// The showcase: Videos / Designs, each split into categories (Ronak's Drive folders, 1 Nov 2026).
-// Every category is one list on the drum; `aspect` is the card shape for that list.
-// A category with no items is left out of the chips, so Emailers shows up once it has some.
-const WORK = {
-  video: [
-    { key: 'ai', label: 'AI reels', aspect: 9 / 16, items: [
-      V('v01', 'Raftaar AI ad', 'Raftaar · 0:24'),
-      V('v12', 'Five repos explainer', 'Voice-over + motion · 1:01'),
-      V('v03', 'AI kitchen ad', 'Product ad · 0:32'),
-      V('v05', 'Quotation hand-off explainer', 'Hinglish · 0:57'),
-      V('v02', 'Raftaar crew ad', 'Raftaar · 0:30'),
-      V('v11', 'Shopify to CRM explainer', 'Hinglish · 0:58'),
-      V('v04', 'Saachi Realtors reel', 'Real estate · 0:17'),
-    ] },
-    { key: 'talking', label: 'Talking head', aspect: 9 / 16, items: [
-      V('v08', 'Wardrobe stylist reel', 'Fashion · 1:14'),
-      V('v18', 'Your style journey, ep. 1', 'Fashion series · 0:50'),
-      V('v17', 'Dress with confidence', 'Fashion · 0:41'),
-      V('v09', 'Styling tips reel', 'Fashion · 0:39'),
-    ] },
-    { key: 'motion', label: 'Motion graphics', aspect: 9 / 16, items: [
-      V('v13', 'Raftaar cricket promo', 'Raftaar · 0:14'),
-      V('v14', 'Rajdhani spices film', 'Rajdhani · 0:28'),
-      V('v16', 'Too hot to step outside?', 'Raftaar · 0:20'),
-      V('v15', 'Smart strategy explainer', 'The Night Marketer · 0:42'),
-    ] },
-    { key: 'edits', label: 'Edits', aspect: 9 / 16, items: [
-      V('v19', 'Purpose from birth', 'Kinetic type · 0:24'),
-      V('v21', 'Juice WRLD tribute', 'Music edit · 0:30'),
-      V('v23', 'Getting sales feels', 'Ad edit · 0:18'),
-      V('v22', 'ADHD podcast clip', 'Podcast edit · 0:17'),
-      V('v07', 'Royale shoe unboxing', 'Product video · 0:22'),
-      V('v20', 'Aap kon?', 'Collage edit · 0:09'),
-      V('v10', 'Kinetic type edit', 'Short form · 0:23'),
-      V('v06', 'Monk strap shoe film', 'Product video · 0:33'),
-    ] },
-  ],
-  design: [
-    { key: 'emailers', label: 'Emailers', aspect: 4 / 5, items: [] },
-    { key: 'stories', label: 'Insta stories', aspect: 9 / 16, items: [
-    W('st-01', 'Happy Bhai Dooj', 'Veda Connection'),
-    W('st-02', 'Abhimanyu and Subhadra', 'Comic story · Veda Connection'),
-    W('st-03', 'Ganesh shankh', 'Veda Connection'),
-    W('st-04', 'Did you know?', 'Veda Connection'),
-    W('st-05', 'Happy Makar Sankranti', 'Veda Connection'),
-    W('st-06', 'The wheel of karma', 'Comic story · Veda Connection'),
-    W('st-07', '7-day spiritual detox', 'Veda Connection'),
-    W('st-08', 'Invite the Lord of Miracles', 'Veda Connection'),
-    ] },
-    { key: 'creatives', label: 'Creatives', aspect: 4 / 5, items: [
-    W('cr-01', 'We make brands impossible to ignore', 'The Night Marketer'),
-    W('cr-02', 'Eat clean, save time', 'FYB'),
-    W('cr-03', 'Happy Holi', 'Raftaar'),
-    W('cr-04', 'Aadiyogi Shiv idol ad', 'Veda Connection'),
-    W('cr-05', 'Wild and wonderful sauces', 'Hot sauce launch'),
-    W('cr-06', 'Dream wedding?', 'Wedding venue'),
-    W('cr-07', 'Stuck? Go green', 'The Night Marketer'),
-    W('cr-08', 'Happy Republic Day', 'Raftaar'),
-    W('cr-09', 'Trick-or-treat your body', 'Halloween offer'),
-    W('cr-10', 'Shri Lakshmi charan paduka', 'Veda Connection'),
-    W('cr-11', 'Mild BBQ sauce', 'Product post'),
-    W('cr-12', 'Your dream mandap', 'Wedding venue'),
-    W('cr-13', 'Ads not working?', 'The Night Marketer'),
-    W('cr-14', 'Black Friday', 'FYB'),
-    W('cr-15', 'The heart of devotion', 'Veda Connection'),
-    W('cr-16', 'Peace, framed by sunrise', 'Resort'),
-    W('cr-17', 'Red Bull range', 'Raftaar'),
-    W('cr-18', 'Gudi Padwa', 'Arjuna Estates'),
-    W('cr-19', 'No tool fits?', 'The Night Marketer'),
-    W('cr-20', 'Healthy meals, no cooking', 'FYB'),
-    W('cr-21', 'Fast deliveries, faster lives', 'Raftaar'),
-    W('cr-22', 'Mahashivratri', 'Veda Connection'),
-    W('cr-23', 'Add heat, add flavour', 'Hot sauce'),
-    W('cr-24', 'Unwind', 'Resort'),
-    W('cr-25', 'Lead and sales toolkit', 'SaaS launch post'),
-    W('cr-26', 'Eat clean without the effort', 'FYB'),
-    W('cr-27', 'Ganesha shankh', 'Veda Connection'),
-    W('cr-28', 'Memories', 'Wedding venue'),
-    W('cr-29', 'Smooth shaves, easy days', 'Raftaar'),
-    W('cr-30', 'Goddess Laxmi footprints', 'Veda Connection'),
-    W('cr-31', 'Peace comes naturally', 'Resort'),
-    W('cr-32', 'No time to cook?', 'FYB'),
-    W('cr-33', 'Gold and silver Balaji', 'Veda Connection'),
-    W('cr-34', 'Hanuman Ji murti', 'Veda Connection'),
-    W('cr-35', 'Tranquility redefined', 'Resort'),
-    ] },
-    // On phones the banners go on the drum two to a card (bn-pair-N.jpg: two banner cards stacked), so they're big enough to read.
-    { key: 'banners', label: 'Website banners', aspect: 2.4, stacked: ['bn-pair-1', 'bn-pair-2', 'bn-pair-3'], items: [
-    W('bn-01', 'The ultimate sauce bundle', 'Maritime Madness'),
-    W('bn-02', '390 L/hour pressure washer', 'Product banner'),
-    W('bn-03', 'Fresh masala buttermilk', 'Product banner'),
-    W('bn-04', 'Explore courses', 'Course website'),
-    W('bn-05', 'Vacuum cleaner features', 'Product banner'),
-    W('bn-06', 'Contact us', 'Course website'),
-    ] },
-  ],
-};
-for (const m in WORK) WORK[m] = WORK[m].filter(c => c.items.length);
-const VIDEOS = WORK.video.flatMap(c => c.items);
-const D = (file, title, meta, ratio) => ({ type: 'image', img: `assets/img/${file}`, src: `assets/img/${file}`, title, meta, ratio });
-// The Archive folders' designs.
-const DESIGNS = [
-  D('design-fyb.jpg', 'FYB “Eat clean” ad', 'Ad creative · 1080 × 1080', 1),
-  D('design-raftaar-delivery.jpg', 'Raftaar delivery post', 'Social post · 1080 × 1350', 0.8),
-  D('design-raftaar-shave.jpg', 'Raftaar shaving post', 'Social post · 1254 × 1254', 1),
-  D('design-bakeaway-bag.jpg', 'Bake a Way carry bags', 'Packaging · mockups', 1.5),
-  D('design-bakeaway-dieline.jpg', 'Bake a Way dieline', 'Packaging · print file', 0.6),
-];
-const byId = id => VIDEOS.find(v => v.id === id);
-
-/* ---------- Smooth scroll ---------- */
-let lenis = null;
-if (gsap && ScrollTrigger) {
-  gsap.registerPlugin(ScrollTrigger);
-  if (!reduce && Lenis) {
-    lenis = new Lenis({ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, touchMultiplier: 1.4 });
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(t => lenis.raf(t * 1000));
-    gsap.ticker.lagSmoothing(500, 33);
-  }
+/* ---------- small UI helpers ---------- */
+const toast = $('#toast'); let toastT = 0;
+function say(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 2400); }
+function copyEmail() {
+  const done = () => { say(`Copied ${EMAIL} ✓`); sound.play('chime'); };
+  (navigator.clipboard ? navigator.clipboard.writeText(EMAIL) : Promise.reject()).then(done, () => { say(EMAIL); });
 }
-function scrollToEl(target) {
-  const el = typeof target === 'string' ? $(target) : target;
-  if (!el) return;
-  if (lenis) lenis.scrollTo(el, { offset: 0, duration: 1.4 });
-  else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-}
-let locks = 0;
-function lock(on) {
-  locks = Math.max(0, locks + (on ? 1 : -1));
-  const locked = locks > 0;
-  if (lenis) locked ? lenis.stop() : lenis.start();
-  html.classList.toggle('locked', locked);
-}
-
-/* ---------- Small helpers: toast, cursor label, rolling letters ---------- */
-const toast = $('#toast');
-let toastTimer = 0;
-function say(msg) {
-  toast.textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
-}
-
-const cursor = $('#cursor');
-let cursorHold = 0, dragWin = null;
-function flash(text) {
-  if (!fine) return;
-  cursor.textContent = text;
-  cursor.classList.add('on', 'done');
-  cursorHold = performance.now() + 1100;
-  setTimeout(() => cursor.classList.remove('done'), 1100);
-}
-if (fine) {
-  document.addEventListener('pointermove', e => {
-    cursor.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`;
-    if (performance.now() < cursorHold) return;
-    const el = e.target.closest && e.target.closest('[data-cursor]');
-    if (el && !dragWin && !e.target.closest('.stage-arrow')) { cursor.textContent = el.dataset.cursor; cursor.classList.add('on'); }
-    else cursor.classList.remove('on');
-  }, { passive: true });
-  document.addEventListener('pointerleave', () => cursor.classList.remove('on'));
-}
-
-$$('.roll').forEach(el => {
-  const host = el.closest('a, button');
-  if (host && !host.getAttribute('aria-label')) host.setAttribute('aria-label', host.textContent.trim());
-  const text = el.textContent;
-  el.textContent = '';
-  [...text].forEach((c, i) => {
-    const s = document.createElement('span');
-    s.className = 'rc';
-    s.style.setProperty('--i', i);
-    s.setAttribute('aria-hidden', 'true');
-    const a = document.createElement('i'), b = document.createElement('i');
-    a.textContent = b.textContent = c;
-    s.append(a, b);
-    el.append(s);
-  });
-});
-
-/* ---------- Menu bar ---------- */
-const bar = $('#bar'), barToggle = $('#barToggle');
 const clockFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 function tickClock() { const t = clockFmt.format(new Date()).replace(',', ''); $$('[data-clock]').forEach(e => { e.textContent = t; }); }
-tickClock();
-setInterval(tickClock, 20000);
+tickClock(); setInterval(tickClock, 20000);
 $('#year').textContent = new Date().getFullYear();
-function setMenu(open) {
-  bar.classList.toggle('open', open);
-  barToggle.setAttribute('aria-expanded', String(open));
-  barToggle.textContent = open ? 'Close' : 'Menu';
-}
-barToggle.addEventListener('click', () => setMenu(!bar.classList.contains('open')));
 
-$$('[data-copy]').forEach(b => b.addEventListener('click', () => {
-  const done = () => { flash('Copied!'); say('Email copied: ' + EMAIL); };
-  try { navigator.clipboard.writeText(EMAIL).then(done, () => say('Email: ' + EMAIL)); }
-  catch (err) { say('Email: ' + EMAIL); }
-  setMenu(false);
-}));
-
-/* ---------- Dock (inside the laptop screen): magnify like macOS, bounce on click ---------- */
-const dock = $('#dock'), apps = $$('.app', dock);
-function setHot(app) { apps.forEach(a => a.classList.toggle('hot', a === app)); }
-if (fine && !reduce) {
-  let rest = [];
-  dock.addEventListener('pointerenter', () => {
-    apps.forEach(a => a.style.setProperty('--s', 1));
-    rest = apps.map(a => { const r = a.getBoundingClientRect(); return { c: r.left + r.width / 2, w: r.width }; });
-  });
-  dock.addEventListener('pointermove', e => {
-    if (!rest.length) return;
-    let best = null, bestD = Infinity;
-    apps.forEach((a, i) => {
-      const d = Math.abs(e.clientX - rest[i].c);
-      const t = Math.min(1, d / (rest[i].w * 2.5));
-      a.style.setProperty('--s', (1 + 0.62 * (Math.cos(t * Math.PI) + 1) / 2).toFixed(3));
-      if (d < bestD) { bestD = d; best = a; }
+// headlines arrive word by word: wrap each word once, keep the lit word as it is
+$$('.h[data-split]').forEach(h => {
+  let w = 0;
+  [...h.childNodes].forEach(node => {
+    if (node.nodeType === 1) { node.classList.add('w'); node.style.setProperty('--w', w++); return; }
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(tok => {
+      if (!tok) return;
+      if (/^\s+$/.test(tok)) { frag.append(' '); return; }
+      const s = el('span', 'w', tok); s.style.setProperty('--w', w++); frag.append(s);
     });
-    setHot(best);
+    node.replaceWith(frag);
   });
-  dock.addEventListener('pointerleave', () => { apps.forEach(a => a.style.setProperty('--s', 1)); setHot(null); rest = []; });
-} else {
-  apps.forEach(a => { a.addEventListener('pointerenter', () => setHot(a)); a.addEventListener('pointerleave', () => setHot(null)); });
+});
+$$('.panel').forEach(p => $$('.in', p).forEach((e, i) => e.style.setProperty('--i', i)));
+
+/* ---------- scroll = film ---------- */
+const segPx = () => (document.documentElement.scrollHeight - innerHeight) / (N - 1);
+function goto(i, fast) {
+  i = clamp(i, 0, N - 1);
+  if (world && world.free.on) setFree(false);
+  const y = i * segPx();
+  if (lenis) lenis.scrollTo(y, { duration: fast ? .01 : 1.5, easing: (t) => 1 - Math.pow(1 - t, 4), force: true });
+  else scrollTo(0, y);
 }
-/* Every [data-go] link scrolls to its section; dock icons bounce first, like an app opening. */
-document.addEventListener('click', e => {
-  const a = e.target.closest('[data-go]');
-  if (!a) return;
-  e.preventDefault();
-  setMenu(false);
-  const inSheet = !!a.closest('.sheet');
-  if (inSheet) closeSheet();
-  const go = () => {
-    if (a.dataset.mode) setMode(a.dataset.mode);
-    scrollToEl(a.dataset.go);
-    if (a.dataset.sheet) setTimeout(() => openSheet(a.dataset.sheet), lenis ? 1450 : 700);
-  };
-  if (a.classList.contains('app') && !reduce) {
-    a.classList.remove('bounce');
-    void a.offsetWidth;
-    a.classList.add('bounce');
-    setTimeout(go, 520);
-  } else setTimeout(go, inSheet ? 300 : 0);
-});
+function lock(on) { locked += on ? 1 : -1; if (!lenis) return; locked > 0 ? lenis.stop() : lenis.start(); }
 
-/* ---------- Desktop icons (inside the laptop screen): drag them around like on a Mac; a plain click still opens ---------- */
-// Mouse only, so a finger on a phone still scrolls the page. They stay inside the screen, below its menu bar.
-const wall = $('#wall');
-$$('.d-icon').forEach(icon => {
-  let drag = null, x = 0, y = 0, dragged = false;
-  icon.addEventListener('dragstart', e => e.preventDefault()); // links are natively draggable
-  icon.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch' || e.button !== 0) return;
-    const wb = wall.getBoundingClientRect(), ib = icon.getBoundingClientRect();
-    const k = wb.width / wall.offsetWidth; // the laptop is scaled by the opening and the scroll tilt
-    const top = wb.top + $('.mb', wall).offsetHeight * k;
-    drag = { sx: e.clientX, sy: e.clientY, k, x0: x, y0: y,
-      minX: (wb.left - ib.left) / k, maxX: (wb.right - ib.right) / k, minY: (top - ib.top) / k, maxY: (wb.bottom - ib.bottom) / k };
-    dragged = false;
-    icon.setPointerCapture(e.pointerId);
-  });
-  icon.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = (e.clientX - drag.sx) / drag.k, dy = (e.clientY - drag.sy) / drag.k;
-    if (!dragged && Math.hypot(dx, dy) < 5) return;
-    dragged = true;
-    icon.classList.add('dragging');
-    x = drag.x0 + clamp(dx, drag.minX, drag.maxX);
-    y = drag.y0 + clamp(dy, drag.minY, drag.maxY);
-    icon.style.translate = `${x}px ${y}px`;
-  });
-  const drop = () => { drag = null; icon.classList.remove('dragging'); };
-  icon.addEventListener('pointerup', drop);
-  icon.addEventListener('pointercancel', drop);
-  // A drag ends in a click on the same icon; swallow it so dropping an icon doesn't scroll the page.
-  icon.addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
-});
+const panels = $$('.panel'), menu = $$('.bar-menu a');
+const dots = $('#dots');
+NAMES.forEach((n, i) => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.append(el('span', '', n)); b.addEventListener('click', () => goto(i)); dots.append(b); });
+const dotBtns = $$('button', dots);
+function setShot(i) {
+  if (i === shot && panels[i].dataset.ready) return;
+  const prev = shot; shot = i;
+  document.body.dataset.shot = i;
+  menu.forEach(a => a.classList.toggle('on', +a.dataset.go === i));
+  dotBtns.forEach((b, k) => b.classList.toggle('on', k === i));
+  panels[i].dataset.ready = 1;
+  if (prev !== i) { sound.play('whoosh'); setTimeout(() => sound.play('thump'), 420); history.replaceState(null, '', i ? `#${SHOTS[i].key}` : location.pathname); }
+}
+function showPanels(s) {
+  const i = Math.round(s), near = Math.abs(s - i) < .3;
+  panels.forEach((p, k) => p.classList.toggle('on', k === i && near && !html.classList.contains('intro')));
+  setShot(i);
+}
 
-/* ---------- Letters: split, lock widths, swap for tool icons on hover ---------- */
-function split(el) {
-  const text = el.textContent;
-  el.textContent = '';
-  text.split(' ').forEach((word, wi, arr) => {
-    const w = document.createElement('span');
-    w.className = 'w';
-    [...word].forEach(c => {
-      const s = document.createElement('span');
-      s.className = 'ch';
-      s.textContent = c;
-      s.setAttribute('aria-hidden', 'true');
-      w.appendChild(s);
+// one flick of the wheel carries the camera to the next shot
+let snapT = 0, lastY = 0, dir = 1;
+function settle() {
+  if (!lenis || locked > 0 || (world && world.free.on)) return;
+  const seg = segPx(), s = scrollY / seg, f = s - Math.floor(s);
+  if (f < .02 || f > .98) return;
+  const to = dir > 0 ? (f > .16 ? Math.ceil(s) : Math.floor(s)) : (f < .84 ? Math.floor(s) : Math.ceil(s));
+  lenis.scrollTo(to * seg, { duration: 1.25, easing: (t) => 1 - Math.pow(1 - t, 4) });
+}
+function onScroll() {
+  const y = scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y;
+  clearTimeout(snapT); snapT = setTimeout(settle, 130);
+}
+
+/* ---------- chips ---------- */
+// one chip per kind of work. No counts: the point is the range, not the volume. AI work wears a small spark.
+function chipRow(host, list, onPick) {
+  host.classList.toggle('many', list.length > 5);
+  list.forEach((c, i) => {
+    const b = el('button', 'chip' + (i ? '' : ' on')); b.type = 'button'; b.setAttribute('role', 'tab');
+    if (c.ai) b.append(el('i', '', '✦'));
+    b.append(c.label);
+    b.addEventListener('click', () => {
+      $$('.chip', host).forEach(x => x.classList.toggle('on', x === b)); onPick(i);
+      if (host.scrollWidth > host.clientWidth) host.scrollTo({ left: b.offsetLeft - (host.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });   // phones: the row slides to the chip
     });
-    el.appendChild(w);
-    if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '));
+    host.append(b);
   });
-  return $$('.ch', el);
 }
-function lockWidths(chars) { chars.forEach(c => { c.style.width = ''; }); chars.forEach(c => { c.style.width = c.offsetWidth + 'px'; }); }
-function relock(chars, keep) {
-  const k = chars[keep], had = k.classList.contains('swap');
-  k.classList.remove('swap');
-  lockWidths(chars);
-  if (had) k.classList.add('swap');
-}
-const ICONS = ['🎬', '🎥', '🎧', '📱', '🎨', '✂️', '🎞️', '💻', '📸', '🖌️', '✏️', '🎙️', '💡', '⚡️', '💙'];
-let lastIcon = -1;
-function nextIcon() { let i; do { i = Math.floor(Math.random() * ICONS.length); } while (i === lastIcon); lastIcon = i; return ICONS[i]; }
-const iconTimers = new Map();
-function swapIcon(ch) {
-  clearTimeout(iconTimers.get(ch));
-  if (!ch.classList.contains('icon')) {
-    ch.classList.remove('pop');
-    ch.dataset.icon = nextIcon();
-    ch.style.setProperty('--r', (Math.random() * 30 - 15).toFixed(1) + 'deg');
-    ch.classList.add('icon');
-  }
-  iconTimers.set(ch, setTimeout(() => { ch.classList.remove('icon'); ch.classList.add('pop'); }, 750));
-}
-let rippling = false;
-function ripple(chars, keep) {
-  if (rippling) return;
-  rippling = true;
-  chars.forEach((ch, i) => { if (i !== keep) setTimeout(() => swapIcon(ch), i * 70); });
-  setTimeout(() => { rippling = false; }, chars.length * 70 + 600);
-}
-// Hover a letter (mouse), drag a finger across the name (touch), or scroll over it (ripple).
-function iconHover(host, chars, keep) {
-  chars.forEach((ch, i) => ch.addEventListener('pointerenter', () => { if (i !== keep) swapIcon(ch); }));
-  const under = e => {
-    if (e.pointerType === 'mouse') return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const ch = el && el.closest && el.closest('.ch');
-    const i = chars.indexOf(ch);
-    if (i >= 0 && i !== keep) swapIcon(ch);
-  };
-  host.addEventListener('pointerdown', under);
-  host.addEventListener('pointermove', under);
-  host.addEventListener('wheel', () => ripple(chars, keep), { passive: true });
-}
-const KEEP = 3; // the blue italic a, from the G in your Behance banner
-const heroName = $('#heroName');
-const heroChars = split(heroName);
-iconHover(heroName, heroChars, KEEP);
-addEventListener('resize', () => relock(heroChars, KEEP));
+$('#reelKinds').textContent = VIDEOS.length; $('#designKinds').textContent = DESIGNS.length;
+chipRow($('#reelChips'), VIDEOS, (i) => world.reels.setCategory(i));
+$('#reelPrev').addEventListener('click', () => world.reels.step(-1));
+$('#reelNext').addEventListener('click', () => world.reels.step(1));
+$('#reelOpen').addEventListener('click', () => world.reels.open());
+chipRow($('#designChips'), DESIGNS, (i) => world.gallery.setCategory(i));
+$('#wallPrev').addEventListener('click', () => world.gallery.step(-1));
+$('#wallNext').addEventListener('click', () => world.gallery.step(1));
 
-/* ---------- Hero: the page loads on a shut laptop under a headline; the first scroll opens it by itself ---------- */
-let dockIn = null, woke = false, opened = false;
-// Once the lid is nearly open the screen wakes up: menu bar, name, tags and icons, then the dock. Plays once.
-function wakeDesktop() {
-  if (woke) return;
-  woke = true;
-  dockIn.play();
-  gsap.timeline()
-    .to('.mb', { yPercent: 0, duration: 0.5, ease: 'power3.out' }, 0)
-    .to(heroChars, { autoAlpha: 1, duration: 0.01, stagger: 0.05 }, 0.05)
-    .to('.hero-content .hero-tags, .hero-sub, .hero-content .hero-line, .desk-icons, .hero-below > *', { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.07 }, 0.3)
-    .add(() => { heroChars[KEEP].classList.remove('swap'); void heroChars[KEEP].offsetWidth; heroChars[KEEP].classList.add('swap'); }, 0.05 + heroChars.length * 0.05 + 0.05)
-    .add(() => ripple(heroChars, KEEP), 1.45);
+/* ---------- toolkit: the case on the desk. Tools say what they are for; only brands open work. ---------- */
+$$('#tileChips .chip').forEach(b => b.addEventListener('click', () => { $$('#tileChips .chip').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); world.toolbox.setSet(b.dataset.set); }));
+function onTool(def, set) {
+  const name = $('#toolName'), use = $('#toolUse');
+  if (!def) { name.textContent = ''; use.textContent = set === 'tools' ? `${touch ? 'Tap' : 'Hover'} a tool to see what I use it for` : `${touch ? 'Tap' : 'Click'} a brand to open its work`; return; }
+  name.textContent = def.name;
+  use.textContent = set === 'tools' ? def.use : def.work.length ? `${def.work.length} piece${def.work.length > 1 ? 's' : ''} · ${touch ? 'tap' : 'click'} to open` : 'Work coming soon';
 }
-function setupLaptop() {
-  const cam = $('#cam'), lid = $('#lid'), power = $('#power'), intro = $('#intro');
-  if (!gsap || !ScrollTrigger) { html.classList.remove('boot'); return; }
-  // Take over from the CSS closed state: close up, looking down on a shut laptop.
-  // With Reduce Motion on, the camera stays still and only the lid opens.
-  if (reduce) gsap.set(cam, { x: 0, y: 0, yPercent: 0, scale: 1, rotationX: 0 });
-  else gsap.set(cam, { x: 0, y: 0, yPercent: -18, scale: 1.12, rotationX: -46, transformOrigin: '50% 60%' });
-  gsap.set(lid, { rotationX: -89, transformOrigin: '50% 100%' });
-  gsap.set(power, { autoAlpha: 1 });
-  gsap.set(heroChars, { autoAlpha: 0 });
-  gsap.set('.mb', { yPercent: -100 });
-  gsap.set('.desk-icons, .hero-content .hero-tags, .hero-sub, .hero-content .hero-line, .hero-below > *', { autoAlpha: 0, y: 10 });
-  // WAAPI on transform only, so the dock's centring (the CSS translate property) is never touched.
-  dockIn = dock.animate([{ transform: 'translateY(170%)' }, { transform: 'none' }], { duration: 750, delay: 250, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' });
-  dockIn.pause();
-  intro.classList.add('on'); // its entrance is a CSS animation
-  html.classList.remove('boot');
-  // The first nudge down (wheel, swipe, arrow key) is caught at the top of the page and plays the opening by
-  // itself (Ronak's request: visitors shouldn't have to scroll it open): the headline drifts away, the camera
-  // swings down to eye level and the lid lifts. The page holds still until the lid is open, then scrolls normally.
-  const open = gsap.timeline({ paused: true, onComplete: () => held && lock(false) })
-    .to(intro, { yPercent: -30, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, 0)
-    .to('.scroll-cue', { autoAlpha: 0, duration: 0.3 }, 0)
-    .to(cam, { yPercent: 0, scale: 1, rotationX: 0, duration: reduce ? 0 : 1.9, ease: 'power3.inOut' }, 0.1)
-    .to(lid, { rotationX: 0, duration: 1.3, ease: 'power2.inOut' }, 0.45)
-    .to(power, { autoAlpha: 0, duration: 0.35 }, 1.5)
-    .add(wakeDesktop, 1.55);
-  let held = false;
-  const play = hold => {
-    if (opened) return;
-    opened = true;
-    held = hold;
-    if (hold) lock(true);
-    open.play();
-  };
-  const atTop = () => scrollY < 4;
-  // Capture phase on window, so Lenis never sees the nudge that opens the laptop.
-  addEventListener('wheel', e => {
-    if (!opened && atTop() && e.deltaY > 0) { e.preventDefault(); e.stopImmediatePropagation(); play(true); }
-  }, { capture: true, passive: false });
-  let touchY = 0;
-  addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (!opened && atTop() && touchY - e.touches[0].clientY > 6) { e.preventDefault(); play(true); }
-  }, { passive: false });
-  addEventListener('keydown', e => {
-    if (opened || !atTop() || !['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) return;
-    if (e.target.closest && e.target.closest('a, button, input, textarea, [tabindex]')) return;
-    e.preventDefault();
-    play(true);
-  });
-  // Anything else that moves the page (a menu link, the scrollbar, a reload halfway down) opens it without holding.
-  addEventListener('scroll', () => { if (!opened && !atTop()) play(false); }, { passive: true });
-}
-setupLaptop();
-document.fonts.ready.then(() => {
-  lockWidths(heroChars);
-  heroChars[KEEP].classList.add('swap');
-  ScrollTrigger && ScrollTrigger.refresh();
-});
+onTool(null, 'tools');
 
-/* ---------- Scroll: scene colours, active section, hero exit, reveals ---------- */
-function splitWords(el) {
-  const out = [];
-  [...el.childNodes].forEach(node => {
-    if (node.nodeType === 3) {
-      node.textContent.split(/(\s+)/).forEach(part => {
-        if (!part) return;
-        if (/^\s+$/.test(part)) { el.insertBefore(document.createTextNode(part), node); return; }
-        const w = document.createElement('span');
-        w.className = 'w';
-        w.textContent = part;
-        el.insertBefore(w, node);
-        out.push(w);
-      });
-      node.remove();
-    } else if (node.nodeType === 1) {
-      const w = document.createElement('span');
-      w.className = 'w';
-      el.insertBefore(w, node);
-      w.appendChild(node);
-      out.push(w);
-    }
-  });
-  return out;
+/* ---------- viewer ---------- */
+const viewer = $('#viewer'), stage = $('#viewStage');
+let vList = [], vI = 0;
+function showItem() {
+  const it = vList[vI];
+  stage.innerHTML = '';
+  let node;
+  if (it.type === 'video') { node = el('video'); Object.assign(node, { src: it.src, poster: it.poster, controls: true, autoplay: true, playsInline: true, loop: true }); }
+  else { node = el('img'); node.src = it.src; node.alt = it.title; }
+  stage.append(node);
+  $('#viewTitle').textContent = it.title; $('#viewMeta').textContent = it.meta || '';
+  $('#viewCount').textContent = vList.length > 1 ? `${pad(vI + 1)} / ${pad(vList.length)}` : '';
+  $('#viewPrev').style.visibility = $('#viewNext').style.visibility = vList.length > 1 ? 'visible' : 'hidden';
 }
-function setActive(id) {
-  $$('[data-sec]').forEach(a => a.classList.toggle('on', a.dataset.sec === id));
-}
-if (gsap && ScrollTrigger) {
-  $$('section[data-scene]').forEach(sec => ScrollTrigger.create({
-    trigger: sec, start: 'top 55%', end: 'bottom 55%',
-    onToggle: s => { if (s.isActive) { document.body.dataset.scene = sec.dataset.scene; setActive(sec.id); } },
-  }));
-  if (!reduce) {
-    // As you scroll on past the open laptop, it tips back and shrinks away.
-    gsap.timeline({ scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: true } })
-      .to('#laptop', { scale: 0.86, rotationX: 16, yPercent: -6, ease: 'none' }, 0)
-      .to('.hero-below', { autoAlpha: 0, ease: 'none' }, 0);
-    $$('.split').forEach(el => {
-      const words = splitWords(el);
-      gsap.from(words, { yPercent: 45, autoAlpha: 0, duration: 0.75, ease: 'power3.out', stagger: 0.045, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
-    });
-    $$('.rv').forEach(el => gsap.from(el, { y: 40, autoAlpha: 0, duration: 0.95, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
-    gsap.from('.c-row', { yPercent: 40, autoAlpha: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08, scrollTrigger: { trigger: '.c-rows', start: 'top 85%', once: true } });
-    gsap.from('.foot-big', { yPercent: 30, autoAlpha: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: '.foot-big', start: 'top 95%', once: true } });
-  }
-}
-
-/* ---------- About: the desk's hotspots and the bottom sheet ---------- */
-// Hovering an object lights its box (the lit copy of the picture is clipped to it); hovering Ronak turns him round;
-// hovering a drawer swaps in the picture with the drawers open, and he turns round to say something about it.
-const room = $('#room'), roomLit = $('#roomLit'), roomSay = $('#roomSay'), spots = $$('.spot', room);
-const sheetLayer = $('#sheetLayer'), sheetBody = $('#sheetBody');
-let sheetOpen = false, sheetReturn = null, quipSpot = null;
-function setOn(spot) {
-  spots.forEach(s => s.classList.toggle('on', s === spot));
-  room.classList.toggle('has-on', !!spot);
-  room.classList.toggle('turned', !!spot && spot.classList.contains('me'));
-  const say = spot && spot.dataset.say;
-  room.classList.toggle('open', !!say);
-  if (say) roomSay.innerHTML = say; // our own markup from data-say; the old line stays while the bubble fades out
-  if (spot) ['--l', '--t', '--w', '--h'].forEach(k => roomLit.style.setProperty(k, spot.style.getPropertyValue(k)));
-  // The laptop has a different "no peeking" line every time you look at it.
-  if (spot && spot.dataset.quips && spot !== quipSpot) {
-    const quips = spot.dataset.quips.split('|');
-    spot._q = ((spot._q ?? -1) + 1) % quips.length;
-    $('.pill', spot).textContent = quips[spot._q];
-  }
-  quipSpot = spot;
-}
-function openSheet(name) {
-  const t = document.getElementById('t-' + name);
-  if (!t) return;
-  sheetBody.replaceChildren(t.content.cloneNode(true));
-  const np = $('.np-name', sheetBody);
-  $$('.artist', sheetBody).forEach(a => {
-    const pick = () => { $$('.artist', sheetBody).forEach(x => x.classList.toggle('playing', x === a)); if (np) np.textContent = a.dataset.name; };
-    a.addEventListener('click', e => { if (!e.target.closest('a')) pick(); });
-    a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-  });
-  sheetReturn = document.activeElement;
-  $('.sheet', sheetLayer).scrollTop = 0;
-  sheetLayer.classList.add('open');
-  sheetLayer.setAttribute('aria-hidden', 'false');
-  if (!sheetOpen) lock(true);
-  sheetOpen = true;
-  setTimeout(() => $('.sheet-close', sheetLayer).focus({ preventScroll: true }), 60);
-}
-function closeSheet() {
-  if (!sheetOpen) return;
-  sheetOpen = false;
-  sheetLayer.classList.remove('open');
-  sheetLayer.setAttribute('aria-hidden', 'true');
-  lock(false);
-  setOn(null);
-  if (sheetReturn && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
-}
-sheetLayer.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
-spots.forEach(spot => {
-  if (fine) {
-    spot.addEventListener('pointerenter', () => setOn(spot));
-    spot.addEventListener('pointerleave', () => { if (!sheetOpen) setOn(null); });
-  }
-  spot.addEventListener('focus', () => setOn(spot));
-  spot.addEventListener('blur', () => { if (!sheetOpen) setOn(null); });
-  spot.addEventListener('click', () => {
-    setOn(spot);
-    openSheet(spot.dataset.sheet);
-    // Objects with nothing to open (the plant, the controller) just show their label for a moment on touch.
-    clearTimeout(room._t);
-    if (!fine && !spot.dataset.sheet) room._t = setTimeout(() => setOn(null), 1600);
-  });
-});
-
-/* ---------- Work: the drum ---------- */
-const stage = $('#stage'), seg = $('#seg'), segPill = $('#segPill');
-const chips = $('#chips');
-let drum = null, drumState = 'idle', mode = 'video', fallback = null;
-// The chosen category for each mode, remembered when the visitor flips between Videos and Designs.
-const pick = { video: WORK.video[0].key, design: WORK.design[0].key };
-const currentCat = () => WORK[mode].find(c => c.key === pick[mode]);
-const currentList = () => currentCat().items;
-// What actually goes on the drum: the list itself, or on a phone the banners stacked two to a card.
-const phoneMQ = matchMedia('(max-width: 699px)');
-const stacked = () => phoneMQ.matches && currentCat().stacked;
-const drumItems = () => (stacked()
-  ? currentCat().stacked.map((f, k) => ({ type: 'image', img: `assets/img/work/${f}.jpg`, pair: currentList().slice(k * 2, k * 2 + 2) }))
-  : currentList());
-const drumAspect = () => (stacked() ? 1440 / 1248 : currentCat().aspect);
-function caption(i, item) {
-  const total = pad(currentList().length);
-  if (item.pair) {
-    const [a, b] = item.pair;
-    $('#dIdx').textContent = `${pad(i * 2 + 1)}–${pad(i * 2 + item.pair.length)} / ${total}`;
-    $('#dTitle').textContent = a.title;
-    $('#dMeta').textContent = b ? `+ ${b.title}` : a.meta;
-    return;
-  }
-  $('#dIdx').textContent = `${pad(i + 1)} / ${total}`;
-  $('#dTitle').textContent = item.title;
-  $('#dMeta').textContent = item.meta;
-}
-// A tap on a stacked card opens the banner it landed on (top or bottom half).
-function openFromDrum(i, item, y) {
-  openViewer(currentList(), item && item.pair ? i * 2 + (y > 0.5 && item.pair[1] ? 1 : 0) : i);
-}
-function buildFallback() {
-  if (!fallback) {
-    fallback = document.createElement('div');
-    fallback.className = 'fallback-row';
-    stage.replaceWith(fallback);
-  }
-  fallback.style.setProperty('--ar', currentCat().aspect);
-  fallback.classList.toggle('wide', currentCat().aspect > 1);
-  fallback.replaceChildren(...currentList().map((it, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Open ' + it.title);
-    const img = new Image();
-    img.src = it.poster || it.img;
-    img.alt = '';
-    img.loading = 'lazy';
-    b.append(img);
-    b.addEventListener('click', () => openViewer(currentList(), i));
-    return b;
-  }));
-}
-async function initDrum() {
-  if (drumState !== 'idle') return;
-  drumState = 'loading';
-  try {
-    const mod = await import('./drum.js?v=56');
-    drum = mod.createDrum(stage, {
-      items: drumItems(), aspect: drumAspect(), bg: '#07182f', reduce,
-      onChange: caption,
-      onOpen: openFromDrum,
-      onCursor: label => { stage.dataset.cursor = label || 'Drag'; },
-    });
-  } catch (err) {
-    drum = null;
-  }
-  drumState = 'ready';
-  if (!drum) buildFallback();
-}
-// Load the 3D drum as the visitor nears it, or once the page has settled, whichever comes first.
-new IntersectionObserver((entries, io) => {
-  if (entries.some(en => en.isIntersecting)) { io.disconnect(); initDrum(); }
-}, { rootMargin: '900px 0px' }).observe(stage);
-if (ScrollTrigger) ScrollTrigger.create({ trigger: stage, start: 'top bottom+=900', once: true, onEnter: initDrum });
-setTimeout(initDrum, 4000);
-$('#dPrev').addEventListener('click', () => drum && drum.go(-1));
-$('#dNext').addEventListener('click', () => drum && drum.go(1));
-
-// Slide a toggle's pill under its chosen button. Both rows (Videos / Designs and the categories) use it.
-function placePill(pill, btn, animate) {
-  const left = btn.offsetLeft, width = btn.offsetWidth;
-  const prevLeft = parseFloat(pill.style.left || left);
-  const right = left > prevLeft;
-  if (!animate || reduce) {
-    pill.style.transition = 'none';
-    pill.style.left = left + 'px';
-    pill.style.width = width + 'px';
-    return;
-  }
-  // The leading edge moves first and the trailing edge catches up, so the pill stretches.
-  pill.style.transition = right
-    ? 'width .38s cubic-bezier(.34,1.3,.64,1), left .4s cubic-bezier(.34,1.3,.64,1) .055s'
-    : 'left .38s cubic-bezier(.34,1.56,.64,1), width .4s cubic-bezier(.34,1.3,.64,1) .055s';
-  if (right) {
-    pill.style.width = left + width - prevLeft + 'px';
-    setTimeout(() => { pill.style.left = left + 'px'; pill.style.width = width + 'px'; }, 110);
-  } else {
-    pill.style.left = left + 'px';
-    pill.style.width = width + 'px';
-  }
-}
-const chipPill = $('#chipPill');
-const placeChip = animate => {
-  const b = $('[aria-selected="true"]', chips);
-  if (!b) return;
-  placePill(chipPill, b, animate);
-  // On a phone the row can scroll sideways; keep the chosen one in view.
-  if (chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: b.offsetLeft - (chips.clientWidth - b.offsetWidth) / 2, behavior: animate && !reduce ? 'smooth' : 'auto' });
-};
-// Put the current category on the drum (or the flat row when there's no WebGL).
-function showList() {
-  caption(0, drumItems()[0]);
-  if (drum) drum.setItems(drumItems(), drumAspect());
-  else if (fallback) buildFallback();
-}
-// The second row: a sliding toggle with one button per category of the current mode, and how many pieces it holds.
-function buildChips(animate) {
-  chips.replaceChildren(chipPill, ...WORK[mode].map(c => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('role', 'tab');
-    b.dataset.cat = c.key;
-    b.setAttribute('aria-selected', String(c.key === pick[mode]));
-    b.innerHTML = `${c.label}<span>${c.items.length}</span>`;
-    return b;
-  }));
-  chipPill.style.left = '';
-  placeChip(false);
-  if (animate && !reduce) chips.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
-}
-function setCat(key) {
-  if (key === pick[mode]) return;
-  pick[mode] = key;
-  $$('button', chips).forEach(b => b.setAttribute('aria-selected', String(b.dataset.cat === key)));
-  placeChip(true);
-  showList();
-}
-function setMode(m) {
-  if (m === mode) return;
-  mode = m;
-  const btn = $(`[data-mode="${m}"]`, seg);
-  $$('button', seg).forEach(x => x.setAttribute('aria-selected', String(x === btn)));
-  placePill(segPill, btn, true);
-  buildChips(true);
-  showList();
-}
-seg.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
-chips.addEventListener('click', e => { const b = e.target.closest('button[data-cat]'); if (b) setCat(b.dataset.cat); });
-buildChips(false);
-caption(0, drumItems()[0]);
-// Turning a phone sideways (or resizing) swaps the banners between stacked and single.
-phoneMQ.addEventListener('change', () => { if (currentCat().stacked) showList(); });
-const placeBoth = () => { placePill(segPill, $('[aria-selected="true"]', seg), false); placeChip(false); };
-document.fonts.ready.then(placeBoth);
-addEventListener('resize', placeBoth);
-
-/* ---------- Archive: folders that throw their contents onto the table ---------- */
-const arch = $('#arch'), archHint = $('#archHint');
-// What each folder holds (1 Nov 2026, from his résumé): his tools, and the brands he's made work for.
-// Clicking a tool card opens a piece made with it; clicking a brand card opens all of that brand's work.
-const ALL = [...VIDEOS, ...WORK.design.flatMap(c => c.items)];
-const piece = id => ALL.find(it => it.id === id);
-// Both folders hold app-style tiles: a soft-cornered logo with just the name under it (his request, 1 Nov).
-const T = (badge, name, sample) => ({ type: 'tool', logo: `assets/img/tools/${badge}.svg`, name, sample: sample && piece(sample) });
-const TOOLS = [
-  T('ps', 'Photoshop', 'cr-02'),
-  T('ai', 'Illustrator', null),
-  T('pr', 'Premiere Pro', 'v08'),
-  T('ae', 'After Effects', 'v15'),
-  T('id', 'InDesign', null),
-  T('csp', 'Clip Studio Paint', 'st-02'),
-  T('chatgpt', 'ChatGPT', null),
-  T('claude', 'Claude', null),
-  T('gemini', 'Gemini', null),
-  T('elevenlabs', 'ElevenLabs', null),
-];
-TOOLS[1].sample = DESIGNS[4]; // Illustrator: the Bake a Way dieline
-// Brands he picked; logos are his files in assets/img/brands/. Studio Audela has no pieces on the site yet.
-const B = (name, logo, items) => ({ type: 'brand', name, logo: `assets/img/brands/${logo}`, items });
-const ids = list => list.map(piece);
-const BRANDS = [
-  B('The Night Marketer', 'tnm.png', ids(['cr-01', 'v15', 'cr-07', 'cr-13', 'cr-19'])),
-  B('Raftaar', 'raftaar.jpg', ids(['cr-03', 'v01', 'cr-08', 'v13', 'cr-17', 'v02', 'cr-21', 'v16', 'cr-29'])),
-  B('Veda Connection', 'veda.png', ids(['cr-04', 'st-02', 'cr-15', 'st-01', 'cr-10', 'st-06', 'cr-22', 'st-03', 'cr-27', 'st-04', 'cr-30', 'st-05', 'cr-33', 'st-07', 'cr-34', 'st-08'])),
-  B('Fuel Your Body', 'fyb.jpg', ids(['cr-02', 'cr-14', 'cr-20', 'cr-26', 'cr-32'])),
-  B('Studio Audela', 'audela.png', []),
-  B('Bake a Way', 'bakeaway.jpg', [DESIGNS[4], DESIGNS[3]]),
-];
-const SETS = { toolkit: TOOLS, brands: BRANDS };
-const folders = $$('.folder', arch);
-let openSet = null, openBtn = null, wins = [], z = 10;
-function centreOf(btn) {
-  const a = arch.getBoundingClientRect(), f = btn.getBoundingClientRect();
-  return { x: f.left - a.left + f.width / 2, y: f.top - a.top + f.height / 2 };
-}
-function labelFolder(btn, isOpen) {
-  btn.setAttribute('aria-expanded', String(isOpen));
-  btn.setAttribute('aria-label', `${btn.dataset.name}. ${isOpen ? 'Close it.' : 'Open it.'}`);
-}
-function openArchive(btn) {
-  openSet = btn.dataset.set;
-  openBtn = btn;
-  labelFolder(btn, true);
-  archHint.hidden = false;
-  const W = arch.clientWidth, H = arch.clientHeight, c = centreOf(btn), a = arch.getBoundingClientRect();
-  const fTop = btn.getBoundingClientRect().top - a.top, fH = btn.offsetHeight;
-  const labelBottom = btn.parentElement.getBoundingClientRect().bottom - a.top;
-  const base = Math.min(200, Math.max(100, W * 0.16));
-  const list = SETS[openSet];
-  const sizes = list.map(item => {
-    const tile = item.type === 'tool' || item.type === 'brand';
-    const ratio = item.type === 'video' ? 9 / 16 : tile ? 0.8 : item.ratio || 0.8;
-    const area = base * base * (ratio > 1.2 ? 1.25 : ratio < 0.7 ? 0.9 : 1) * (tile ? 0.6 : 1);
-    const w = Math.sqrt(area * ratio);
-    return { w, h: w / ratio };
-  });
-  // Balanced rows (up to 7 a row, 4 on a phone), bottoms lined up in each row, the block tucked just into the
-  // folder's back so the cards look like they came out of it. Shrunk to fit the table's width and the room above
-  // the folder; if there's more room under it (phones, or a folder dragged to the top), the block goes under.
-  // Tiles have their names underneath, so they stop just above the folder instead of tucking into it.
-  const gap = Math.max(10, base * 0.08), dip = list[0].logo ? -14 : 0.15 * fH;
-  const nRows = Math.ceil(list.length / (W < 600 ? 4 : 7)), per = Math.ceil(list.length / nRows);
-  const rows = Array.from({ length: nRows }, (_, r) => sizes.slice(r * per, r * per + per));
-  const rowWs = rows.map(rw => rw.reduce((sum, p) => sum + p.w, 0) + gap * (rw.length - 1));
-  const rowHs = rows.map(rw => Math.max(...rw.map(p => p.h)));
-  const blockW = Math.max(...rowWs), blockH = rowHs.reduce((sum, h) => sum + h, 0) + gap * (nRows - 1);
-  const roomAbove = fTop + dip - 12, roomBelow = H - labelBottom - 24;
-  const goAbove = roomAbove >= Math.min(blockH * 0.75, roomBelow);
-  const k = Math.min(1, (W - 20) / blockW, (goAbove ? roomAbove : roomBelow) / blockH);
-  const spots = [];
-  let rowTop = goAbove ? fTop + dip - blockH * k : labelBottom + 12;
-  const blockLeft = clamp(c.x - blockW * k / 2, 10, W - 10 - blockW * k);
-  rows.forEach((rw, r) => {
-    let left = blockLeft + (blockW - rowWs[r]) * k / 2; // a shorter last row sits centred under the others
-    rw.forEach(p => {
-      const w = p.w * k, h = p.h * k;
-      spots.push({ w, h, x: left + w / 2, y: rowTop + rowHs[r] * k - h / 2 });
-      left += w + gap * k;
-    });
-    rowTop += (rowHs[r] + gap) * k;
-  });
-  list.forEach((item, i) => {
-    const { w, h, x, y } = spots[i];
-    const el = document.createElement('div');
-    el.className = 'win';
-    el.style.cssText = `width:${w}px;height:${h}px;left:${x - w / 2}px;top:${y - h / 2}px;z-index:${++z}`;
-    el.dataset.cursor = 'Drag · click to open';
-    if (item.logo) {
-      el.classList.add('w-app');
-      el.innerHTML = `<img class="a-icon" src="${item.logo}" alt="" draggable="false"><b class="a-name">${item.name}</b>`;
-      const opens = item.type === 'tool' ? !!item.sample : item.items.length > 0;
-      el.dataset.cursor = opens ? `Drag · click to see ${item.type === 'tool' ? 'a piece' : 'the work'}` : 'Drag';
-    } else if (item.type === 'video') {
-      const v = document.createElement('video');
-      v.muted = true; v.loop = true; v.playsInline = true; v.poster = item.poster;
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-      if (!reduce) { v.autoplay = true; v.src = item.loop; }
-      el.appendChild(v);
-    } else {
-      const img = new Image();
-      img.src = item.img; img.alt = item.title; img.draggable = false;
-      el.appendChild(img);
-    }
-    arch.appendChild(el);
-    if (!reduce) {
-      el.animate([{ transform: `translate(${c.x - x}px, ${c.y - y}px) scale(.2)`, opacity: 0 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }],
-        { duration: 680, delay: i * 70, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' });
-    }
-    wireWin(el, () => {
-      if (item.type === 'tool') { if (item.sample) openViewer([item.sample], 0); }
-      else if (item.type === 'brand') { if (item.items.length) openViewer(item.items, 0); }
-      else openViewer(list, i);
-    });
-    wins.push(el);
-  });
-}
-function closeArchive() {
-  if (!openSet) return;
-  const btn = openBtn;
-  openSet = null;
-  openBtn = null;
-  labelFolder(btn, false);
-  archHint.hidden = true;
-  const c = centreOf(btn), a = arch.getBoundingClientRect();
-  const leaving = wins;
-  wins = [];
-  leaving.forEach((el, i) => {
-    if (reduce) { el.remove(); return; }
-    const r = el.getBoundingClientRect();
-    const dx = c.x - (r.left - a.left + r.width / 2), dy = c.y - (r.top - a.top + r.height / 2);
-    el.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: 0 }],
-      { duration: 380, delay: (leaving.length - 1 - i) * 40, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
-      .finished.then(() => el.remove());
-  });
-}
-function wireWin(el, onOpen) {
-  el.addEventListener('pointerdown', e => {
-    el.style.zIndex = ++z;
-    if (e.button !== 0) return;
-    e.stopPropagation();
-    el.getAnimations().forEach(an => an.finish());
-    const sx = e.clientX, sy = e.clientY, l = parseFloat(el.style.left), t = parseFloat(el.style.top);
-    let moved = 0;
-    el.setPointerCapture(e.pointerId);
-    el.classList.add('dragging');
-    dragWin = el;
-    const move = ev => {
-      moved = Math.max(moved, Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy));
-      el.style.left = l + ev.clientX - sx + 'px';
-      el.style.top = t + ev.clientY - sy + 'px';
-    };
-    const up = ev => {
-      el.classList.remove('dragging');
-      dragWin = null;
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
-      if (ev.type === 'pointerup' && moved < 6) onOpen();
-    };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-  });
-}
-folders.forEach(btn => {
-  labelFolder(btn, false);
-  btn.addEventListener('click', () => {
-    const anchor = btn.closest('.f-anchor');
-    if (anchor.dataset.dragged) { delete anchor.dataset.dragged; return; } // that press was a drag, not a click
-    if (openSet === btn.dataset.set) { closeArchive(); return; }
-    const swapping = !!openSet;
-    closeArchive();
-    setTimeout(() => openArchive(btn), swapping && !reduce ? 260 : 0);
-  });
-  btn.addEventListener('pointermove', e => {
-    const r = btn.getBoundingClientRect();
-    btn.style.setProperty('--sx', (100 - ((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
-  });
-});
-arch.addEventListener('click', e => { if (openSet && (e.target === arch || e.target.id === 'fRow')) closeArchive(); });
-
-// Folders can be picked up and dropped anywhere on the table. A press that doesn't move still opens
-// the folder; once the pointer has moved 6px it's a drag, and the click that follows is ignored.
-$$('.f-anchor', arch).forEach(anchor => {
-  anchor.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    const sx = e.clientX, sy = e.clientY, id = e.pointerId;
-    let dragging = false, ox = 0, oy = 0, box = null, half = null;
-    const move = ev => {
-      if (ev.pointerId !== id) return;
-      if (!dragging) {
-        if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 6) return;
-        dragging = true;
-        anchor.dataset.dragged = '1';
-        box = arch.getBoundingClientRect();
-        const r = anchor.getBoundingClientRect();
-        ox = sx - (r.left + r.width / 2);
-        oy = sy - (r.top + r.height / 2);
-        half = { w: r.width / 2, h: r.height / 2 };
-        anchor.classList.add('dragging');
-        dragWin = anchor;
-      }
-      const x = clamp(ev.clientX - ox - box.left, half.w + 8, box.width - half.w - 8);
-      const y = clamp(ev.clientY - oy - box.top, half.h + 8, box.height - half.h - 8);
-      // Stored as percentages, so a dropped folder stays put when the window resizes.
-      anchor.style.left = (x / box.width) * 100 + '%';
-      anchor.style.top = (y / box.height) * 100 + '%';
-    };
-    const up = ev => {
-      if (ev.pointerId !== id) return;
-      removeEventListener('pointermove', move);
-      removeEventListener('pointerup', up);
-      removeEventListener('pointercancel', up);
-      if (dragging) {
-        anchor.classList.remove('dragging');
-        dragWin = null;
-        // If no click follows (the pointer ended off the folder), forget the drag flag.
-        setTimeout(() => { delete anchor.dataset.dragged; }, 50);
-      }
-    };
-    addEventListener('pointermove', move);
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-  });
-});
-
-/* ---------- About: the story so far, a simple edit timeline ---------- */
-// Option D of the four he was shown (1 Nov 2026): one row of clips sized by how long each chapter lasted (`grow`), a
-// yellow playhead that jumps to the tapped clip, and that chapter's card underneath. From his résumé.
-const STORY = [
-  { year: '2022', clip: 'Freelance designer', short: 'Freelance', grow: 2.5, when: 'Mar 2022 – Aug 2024', title: 'Freelance', role: 'Graphic designer',
-    text: 'YouTube thumbnails for creators across niches, freelance design projects from concept to delivery, and fan-art posters to explore new styles.' },
-  { year: '2024', clip: 'Veda Connection', short: 'Veda', grow: 1, when: 'Sep 2024 – Feb 2025', title: 'Veda Connection', role: 'Design intern',
-    text: 'Social creatives and short-form video for product clients, plus website imagery, packaging, print catalogues and Instagram Stories.' },
-  { year: '2025', clip: 'Freelance design + edit', short: 'Free\u00adlance', grow: 1, when: 'Feb 2025 – Aug 2025', title: 'Freelance', role: 'Designer & editor',
-    text: 'Instagram Reels, social creatives, thumbnails and digital assets for creators and brands, from concept to final delivery.' },
-  { year: 'Now', clip: 'The Night Marketer', short: 'TNM', grow: 1.6, when: 'Aug 2025 – now', title: 'The Night Marketer', role: 'Designer & editor', now: true,
-    text: 'Short and long-form video for social, campaigns and brands, plus creatives and thumbnails. Premiere Pro and After Effects, with motion graphics, captions and sound design.' },
-];
-const tlTrack = $('#tlTrack'), tlHead = $('#tlHead');
-const storyClips = STORY.map((c, i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'tl-clip';
-  b.style.flex = c.grow;
-  b.innerHTML = `<span class="f">${c.clip}</span><span class="s">${c.short}</span>`;
-  b.setAttribute('aria-label', `${c.title}, ${c.when}`);
-  b.addEventListener('click', () => showStory(i));
-  tlTrack.appendChild(b);
-  const y = document.createElement('span');
-  y.style.flex = c.grow;
-  y.textContent = c.year;
-  $('#tlRuler').appendChild(y);
-  return b;
-});
-let storyAt = -1;
-const placeHead = () => { const c = storyClips[storyAt]; if (c) tlHead.style.left = c.offsetLeft + c.offsetWidth / 2 + 'px'; };
-function showStory(i) {
-  i = (i + STORY.length) % STORY.length;
-  if (i === storyAt) return;
-  storyAt = i;
-  const c = STORY[i];
-  storyClips.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
-  placeHead();
-  $('#tlTc').textContent = c.when;
-  $('#tlCard').innerHTML = `<span class="when">${c.when}</span>${c.now ? '<span class="tl-now">Now</span>' : ''}<b>${c.title}</b><i>${c.role}</i><p>${c.text}</p>`;
-  if (gsap && !reduce) gsap.fromTo('#tlCard', { autoAlpha: 0.2, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' });
-}
-showStory(STORY.length - 1); // opens on where he is now
-$('#tlPrev').addEventListener('click', () => showStory(storyAt - 1));
-$('#tlNext').addEventListener('click', () => showStory(storyAt + 1));
-$('#tl').addEventListener('keydown', e => {
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); showStory(storyAt + (e.key === 'ArrowRight' ? 1 : -1)); }
-});
-addEventListener('resize', placeHead);
-document.fonts.ready.then(placeHead);
-
-/* ---------- Viewer ---------- */
-const lb = $('#lb'), lbMedia = $('#lbMedia');
-let lbList = [], lbI = 0, lbOpen = false, lbReturn = null;
-function renderViewer() {
-  const it = lbList[lbI];
-  lbMedia.replaceChildren();
-  let el;
-  if (it.type === 'video') {
-    el = document.createElement('video');
-    el.src = it.src; el.poster = it.poster; el.controls = true; el.autoplay = true; el.playsInline = true;
-    el.setAttribute('playsinline', '');
-  } else {
-    el = new Image();
-    el.src = it.src; el.alt = it.title;
-  }
-  lbMedia.append(el);
-  lbMedia.classList.remove('enter');
-  void lbMedia.offsetWidth;
-  lbMedia.classList.add('enter');
-  $('#lbIdx').textContent = `${pad(lbI + 1)} / ${pad(lbList.length)}`;
-  $('#lbTitle').textContent = it.title;
-  $('#lbMeta').textContent = it.meta;
-  const multi = lbList.length > 1;
-  $('#lbPrev').hidden = !multi;
-  $('#lbNext').hidden = !multi;
-}
-function openViewer(list, i) {
-  lbList = list;
-  lbI = i;
-  lbReturn = document.activeElement;
-  renderViewer();
-  lb.hidden = false;
-  if (!lbOpen) lock(true);
-  lbOpen = true;
-  if (drum) drum.pause();
-  $('.lb-close', lb).focus({ preventScroll: true });
+function openViewer(list, i = 0) {
+  if (!list || !list.length) return;
+  vList = list; vI = i; showItem();
+  if (!viewer.classList.contains('open')) { viewer.classList.add('open'); viewer.setAttribute('aria-hidden', 'false'); lock(true); }
 }
 function closeViewer() {
-  if (!lbOpen) return;
-  const v = $('video', lbMedia);
-  if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
-  lbMedia.replaceChildren();
-  lb.hidden = true;
-  lbOpen = false;
-  lock(false);
-  if (drum) drum.resume();
-  if (lbReturn && lbReturn.focus) lbReturn.focus({ preventScroll: true });
+  if (!viewer.classList.contains('open')) return;
+  viewer.classList.remove('open'); viewer.setAttribute('aria-hidden', 'true'); stage.innerHTML = ''; lock(false);
 }
-const stepViewer = d => { lbI = (lbI + d + lbList.length) % lbList.length; renderViewer(); };
-lb.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeViewer(); });
-$('#lbPrev').addEventListener('click', () => stepViewer(-1));
-$('#lbNext').addEventListener('click', () => stepViewer(1));
+const vStep = (d) => { vI = (vI + d + vList.length) % vList.length; showItem(); sound.play('tick'); };
+$('#viewClose').addEventListener('click', closeViewer);
+$('#viewPrev').addEventListener('click', () => vStep(-1));
+$('#viewNext').addEventListener('click', () => vStep(1));
+viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target === stage) closeViewer(); });
 
-/* ---------- Keyboard ---------- */
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    if (lbOpen) closeViewer();
-    else if (sheetOpen) closeSheet();
-    else if (openSet) closeArchive();
-    else setMenu(false);
+/* ---------- focus: the room dims and blurs, one thing comes forward ---------- */
+const focus = $('#focus'), focusCard = $('#focusCard'), focusBody = $('#focusBody');
+let focusStoryOn = false;
+function openFocus(fill, wide) {
+  focusBody.innerHTML = ''; fill(focusBody);
+  [...focusBody.children].forEach((c, i) => c.style.setProperty('--i', i));
+  $$('.f-col', focusBody).forEach(col => [...col.children].forEach((c, i) => c.style.setProperty('--i', i + 1)));
+  focusCard.classList.toggle('wide', !!wide); focusCard.scrollTop = 0;
+  if (focus.classList.contains('open')) return;
+  focus.classList.add('open'); focus.setAttribute('aria-hidden', 'false'); html.classList.add('focusing');
+  lock(true); if (world) { world.paused = true; world.setHover(null); } sound.play('slide');
+}
+function closeFocus() {
+  if (!focus.classList.contains('open')) return;
+  focus.classList.remove('open'); focus.setAttribute('aria-hidden', 'true'); html.classList.remove('focusing');
+  focusStoryOn = false; lock(false); if (world) world.paused = false;
+}
+function focusName(name) { const t = $(`#t-${name}`); if (!t) return; focusStoryOn = false; openFocus(body => body.append(t.content.cloneNode(true))); }
+$('#focusClose').addEventListener('click', closeFocus);
+focus.addEventListener('click', (e) => { if (e.target === focus) closeFocus(); });
+
+/* ---------- story: four chapters. Tapping one dims the room and its work arrives. ---------- */
+let storyI = STORY.length - 1;
+const storyChips = $('#storyChips');
+STORY.forEach((c, i) => { const b = el('button', 'chip'); b.type = 'button'; b.append(el('small', '', c.year), c.title.replace(/^The /, '')); b.addEventListener('click', () => openStory(i)); storyChips.append(b); });
+function setStory(i) {
+  storyI = (i + STORY.length) % STORY.length;
+  $$('.chip', storyChips).forEach((b, k) => b.classList.toggle('on', k === storyI));
+  if (world) world.screen.setStory(storyI);
+}
+function openStory(i) {
+  setStory(i); focusStoryOn = true; sound.play('tick');
+  const c = STORY[storyI];
+  openFocus(body => {
+    const when = el('p', 'eyebrow', c.when);
+    const grid = el('div', 'f-work');
+    c.work.forEach((it, k) => {
+      const b = el('button', 'f-thumb'); b.type = 'button'; b.style.setProperty('--k', k); b.setAttribute('aria-label', it.title);
+      const im = el('img'); im.src = it.type === 'video' ? it.poster : it.card; im.alt = ''; im.loading = 'lazy';
+      b.append(im); if (it.type === 'video') b.append(el('i', '', '▶'));
+      b.append(el('span', '', it.title));
+      b.addEventListener('click', () => openViewer(c.work, k));
+      grid.append(b);
+    });
+    const nav = el('div', 'f-nav');
+    const prev = el('button', 'arrow', '←'), next = el('button', 'arrow', '→');
+    prev.type = next.type = 'button'; prev.setAttribute('aria-label', 'Previous chapter'); next.setAttribute('aria-label', 'Next chapter');
+    prev.addEventListener('click', () => openStory(storyI - 1)); next.addEventListener('click', () => openStory(storyI + 1));
+    nav.append(prev, el('span', '', `Chapter ${pad(storyI + 1)} / ${pad(STORY.length)}`), next);
+    // words on the left, the work on the right: the whole chapter in one look
+    const wrap = el('div', 'f-story'), col = el('div', 'f-col');
+    col.append(when, el('h3', 'f-title', c.title), el('p', 'f-role', c.role), el('p', 'f-text', c.text), nav);
+    wrap.append(col, grid); body.append(wrap);
+  }, true);
+}
+
+/* ---------- hover label that follows the pointer ---------- */
+const tip = $('#tip');
+function hover(def) {
+  html.classList.toggle('hot', !!def);
+  if (!def || !def.label) { tip.classList.remove('show'); return; }
+  tip.innerHTML = ''; tip.append(def.label);
+  if (def.cursor) tip.append(el('small', '', def.cursor));
+  tip.classList.add('show'); sound.play('tick');
+}
+addEventListener('pointermove', (e) => { tip.style.transform = `translate(${Math.min(e.clientX + 18, innerWidth - tip.offsetWidth - 10)}px, ${e.clientY + 20}px)`; });
+
+/* ---------- controls ---------- */
+const btnSound = $('#btnSound'), btnNight = $('#btnNight'), btnFree = $('#btnFree');
+btnSound.addEventListener('click', () => { const on = btnSound.getAttribute('aria-pressed') !== 'true'; btnSound.setAttribute('aria-pressed', on); sound.enable(on); if (on) { sound.play('chime'); say('Sound on'); } });
+function setNight(on) { btnNight.setAttribute('aria-pressed', on); html.dataset.time = on ? 'night' : 'day'; world.setNight(on); sound.play('pop'); sound.setNight(on); }
+btnNight.addEventListener('click', () => setNight(btnNight.getAttribute('aria-pressed') !== 'true'));
+function setFree(on) {
+  btnFree.setAttribute('aria-pressed', on); $('span', btnFree).textContent = on ? 'Back to the tour' : 'Look around';
+  html.classList.toggle('free', on); world.setFree(on); lock(on); sound.play('whoosh');
+}
+btnFree.addEventListener('click', () => setFree(btnFree.getAttribute('aria-pressed') !== 'true'));
+// buttons that live in cards too: copy the email, open a card
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-copy]')) copyEmail();
+  const f = e.target.closest('[data-focus]'); if (f) focusName(f.dataset.focus);
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); goto(+g.dataset.go); }
+});
+
+/* ---------- keys ---------- */
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (film.on) {   // the film owns the keys: Esc skips once the button is up, M mutes, nothing scrolls the page behind it
+    if (e.key === 'Escape' && film.canSkip) film.end(true); else if (e.key === 'm' || e.key === 'M') film.mute();
+    if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) e.preventDefault();
     return;
   }
-  if (lbOpen) {
-    if (e.key === 'ArrowRight') stepViewer(1);
-    else if (e.key === 'ArrowLeft') stepViewer(-1);
-    else if (e.key === 'Tab') {
-      const f = $$('button:not([hidden]), video', lb);
-      const first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
+  if (html.classList.contains('intro')) { world && world.skipIntro(); return; }
+  const viewing = viewer.classList.contains('open'), focused = focus.classList.contains('open');
+  if (e.key === 'Escape') { if (viewing) closeViewer(); else if (focused) closeFocus(); else if (world.free.on) setFree(false); return; }
+  if (viewing) { if (e.key === 'ArrowRight') vStep(1); if (e.key === 'ArrowLeft') vStep(-1); return; }
+  if (focused) { if (focusStoryOn && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) openStory(storyI + (e.key === 'ArrowRight' ? 1 : -1)); return; }
+  if (world.free.on) return;
+  if (e.key.length === 1 && /[a-z0-9]/i.test(e.key) || ['Enter', 'Backspace', 'Tab'].includes(e.key)) { world.desk.keys.press(e.code); sound.play('key'); }
+  const next = ['ArrowDown', 'PageDown', ' '].includes(e.key), prev = ['ArrowUp', 'PageUp'].includes(e.key);
+  if (next || prev) { e.preventDefault(); world.desk.keys.press(e.code); goto(shot + (next ? 1 : -1)); return; }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const d = e.key === 'ArrowRight' ? 1 : -1; world.desk.keys.press(e.code);
+    if (shot === 1) world.reels.step(d); else if (shot === 2) world.gallery.step(d); else if (shot === 5) setStory(storyI + d);
   }
+});
+
+/* ---------- dots pinned to things in the room (About + free look) ---------- */
+const pinsEl = $('#pins'); let pins = [];
+const aboutTop = $('.p-about .top'), aboutBottom = $('.p-about .bottom');
+function buildPins() {
+  pins = hot.filter(d => d.pin).map(def => {
+    const b = el('button', 'pin', def.label); b.type = 'button'; b.tabIndex = -1;
+    b.addEventListener('click', () => { sound.play('click'); def.onClick && def.onClick(); });
+    pinsEl.append(b);
+    return { def, b, p: { x: 0, y: 0, ok: false } };
+  });
+}
+function placePins() {
+  const show = (world.free.on || (shot === 4 && Math.abs(world.s - 4) < .12)) && !html.classList.contains('intro');
+  // in the About shot the labels never sit on the words
+  const keep = show && !world.free.on ? [aboutTop.getBoundingClientRect(), aboutBottom.getBoundingClientRect()] : [];
+  pins.forEach(({ def, b, p }) => {
+    if (show) { world.project(def, p); b.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; }
+    const under = keep.some(r => p.x > r.left - 60 && p.x < r.right + 60 && p.y > r.top - 22 && p.y < r.bottom + 22);
+    b.classList.toggle('show', show && p.ok && !under);
+  });
+}
+
+/* ---------- the opening film ---------- */
+// Plays before the room. With sound if the browser allows it, otherwise muted with a "Tap for sound" button.
+// "Skip intro" comes up 5 seconds in; skipping and the end of the film both lead into the room.
+const film = { on: false, canSkip: false, end: null, mute() {} };
+const skipBtn = $('#skip');
+function playFilm() {
+  return new Promise((done) => {
+    const v = $('#filmVideo'), soundBtn = $('#filmSound'), barEl = $('#filmBar');
+    const small = innerWidth < 760 || (navigator.connection && navigator.connection.saveData);
+    let over = false, skipT = 0, startT = 0;
+    const finish = (skipped) => {
+      if (over) return; over = true; clearTimeout(skipT); clearTimeout(startT);
+      film.on = false; film.canSkip = false;
+      v.pause(); html.classList.remove('filming'); skipBtn.classList.remove('show'); lock(false);
+      setTimeout(() => { v.removeAttribute('src'); v.load(); }, 1000);   // let go of the video once it has faded out
+      done(!!skipped);
+    };
+    const unmute = () => { v.muted = false; soundBtn.hidden = true; };
+    film.on = true; film.end = finish; film.mute = () => { v.muted = !v.muted; soundBtn.hidden = !v.muted; };
+    lock(true); html.classList.add('filming');
+    v.addEventListener('ended', () => finish(false));
+    v.addEventListener('error', () => finish(true));
+    v.addEventListener('timeupdate', () => { if (v.duration) barEl.style.transform = `scaleX(${v.currentTime / v.duration})`; });
+    v.addEventListener('playing', () => {
+      if (skipT) return;
+      clearTimeout(startT); html.classList.remove('boot');
+      skipT = setTimeout(() => { if (!over) { film.canSkip = true; skipBtn.classList.add('show'); } }, 5000);
+    });
+    soundBtn.addEventListener('click', (e) => { e.stopPropagation(); unmute(); });
+    $('#opener').addEventListener('click', () => { if (v.muted) unmute(); });
+    v.src = `assets/video/intro-${small ? 720 : 1080}.mp4`;
+    v.muted = false;
+    v.play().catch(() => { v.muted = true; soundBtn.hidden = false; return v.play(); }).catch(() => finish(true));
+    startT = setTimeout(() => finish(true), 9000);   // a film that cannot start in 9 seconds is not worth the wait
+  });
+}
+
+/* ---------- boot ---------- */
+const api = {
+  say, copyEmail, openViewer, hover, goto, setStory, openStory, onTool,
+  focus: focusName,
+  sfx: (n) => sound.play(n),
+  onReel(item, i, n) { $('#reelTitle').replaceChildren(item.title, el('small', '', `${pad(i + 1)} / ${pad(n)}`)); $('#reelMeta').textContent = item.meta; },   // the count sits beside the name, so the credit line has room
+  onGallery(def, page, pages) { const from = page * 5 + 1, to = Math.min(def.items.length, page * 5 + 5); $('#wallTitle').textContent = def.label; $('#wallMeta').textContent = `${pad(from)}–${pad(to)} of ${def.items.length}`; $('#wallPrev').style.visibility = $('#wallNext').style.visibility = pages > 1 ? 'visible' : 'hidden'; },
+  introDone() { html.classList.remove('intro'); skipBtn.classList.remove('show'); },
+};
+
+async function boot() {
+  const bar = $('#ldBar'); bar.style.transform = 'scaleX(.3)';
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const frameWait = () => new Promise(r => requestAnimationFrame(() => r()));
+  const fonts = ['700 100px Geist', '600 100px Geist', '500 30px Geist', '400 30px Geist', '500 26px "Geist Mono"', '700 50px Caveat'];
+  const sky = new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = 'assets/img/room/sky-sunset.jpg'; });
+  await Promise.race([Promise.all([...fonts.map(f => document.fonts.load(f)), sky]), wait(2500)]);
+  bar.style.transform = 'scaleX(.6)';
+  await frameWait();
+
+  world = new World($('#gl'), api);
+  window.__rb = { world, goto, setNight, setFree, sound, openStory, focus: focusName, closeFocus, film };
+  buildPins(); setStory(storyI);
+  bar.style.transform = 'scaleX(.85)';
+
+  lenis = new Lenis({ lerp: .11, wheelMultiplier: 1, smoothWheel: true });
+  lenis.on('scroll', onScroll);
+  addEventListener('scroll', onScroll, { passive: true });
+
+  const start = location.hash ? SHOTS.findIndex(s => s.key === location.hash.slice(1)) : 0;
+  if (start > 0) { html.classList.remove('intro'); goto(start, true); world.s = start; }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!film.on) {   // the room waits, dark, while the film plays over it
+      lenis.raf(now);
+      world.s = world.intro.on ? 0 : clamp(scrollY / segPx(), 0, N - 1); // the opening always plays from the top
+      showPanels(world.s);
+      world.update(dt);
+      placePins();
+    }
+    if (!document.hidden) requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
+  window.__rb.frame = () => frame(performance.now());
+
+  // build one frame behind the loader, let the room photograph itself for its reflections, then open
+  await frameWait(); await frameWait();
+  world.update(.016);
+  world.captureEnv();
+  bar.style.transform = 'scaleX(1)';
+  const opening = html.classList.contains('intro') && !reduce;
+  if (opening) world.startIntro(); else html.classList.remove('intro');
+  world.update(.016);
+  requestAnimationFrame(frame);
+
+  // skip: the film first (only once its button is up), then the short camera move that follows it
+  const skip = () => { if (film.on) { if (film.canSkip) film.end(true); } else world.skipIntro(); };
+  skipBtn.addEventListener('click', skip);
+  addEventListener('wheel', () => { if (html.classList.contains('intro') && !film.on) skip(); }, { passive: true });
+  addEventListener('touchmove', () => { if (html.classList.contains('intro') && !film.on) skip(); }, { passive: true });
+
+  if (opening) {
+    const skipped = await playFilm();         // film → black monitor → "PORTFOLIO" → the camera pulls back into the room
+    world.startIntro(skipped);
+    if (!skipped) skipBtn.classList.add('show');
+    html.classList.remove('boot');
+  } else setTimeout(() => html.classList.remove('boot'), 200);
+}
+boot().catch((err) => {
+  console.error(err);
+  html.classList.remove('boot', 'intro');
+  panels.forEach(p => p.classList.add('on'));
+  document.body.classList.add('no3d');
+  say('3D could not start on this device.');
 });

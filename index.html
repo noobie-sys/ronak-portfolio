@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="boot intro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,348 +8,256 @@
 <meta property="og:title" content="Ronak Bisht · Graphic Designer & Video Editor">
 <meta property="og:description" content="I turn ideas into visuals that grab attention and build brands.">
 <meta property="og:image" content="assets/img/ronak.jpg">
-<meta name="theme-color" content="#0470c8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230470c8'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Impact,Arial Black,sans-serif' font-size='36' fill='white'%3ERb%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#1a1030">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%237c5cc6'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23ffb25a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="css/style.css?v=56">
-<script>
-  // The laptop starts shut on every load and opens as the visitor scrolls.
-  (function () {
-    var d = document.documentElement;
-    d.classList.add('js');
-    d.classList.add('boot');
-  })();
-</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Playfair+Display:ital,wght@1,600&display=swap">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
-<body data-scene="cobalt">
+<body data-shot="0">
+
+<canvas id="gl" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 
-<!-- Menu bar: slides in once the laptop scrolls away -->
+<!-- Loader: shown until the room is built -->
+<div id="loader" role="status" aria-live="polite">
+  <p class="ld-line"><span id="ldBar"></span></p>
+  <p class="ld-note">Opening the room</p>
+</div>
+
 <header class="bar" id="bar">
-  <a class="bar-logo" href="#top" data-go="#top" aria-label="Ronak Bisht, back to top"><b>Ronak Bisht</b></a>
+  <a class="bar-logo" href="#top" data-go="0">Ronak Bisht</a>
   <nav class="bar-menu" aria-label="Main">
-    <a href="#work" data-go="#work" data-sec="work"><span class="roll">Work</span></a>
-    <a href="#archive" data-go="#archive" data-sec="archive"><span class="roll">Archive</span></a>
-    <a href="#about" data-go="#about" data-sec="about"><span class="roll">About</span></a>
-    <a href="#contact" data-go="#contact" data-sec="contact"><span class="roll">Contact</span></a>
+    <a href="#work" data-go="1">Work</a>
+    <a href="#designs" data-go="2">Designs</a>
+    <a href="#toolkit" data-go="3">Toolkit</a>
+    <a href="#about" data-go="4">About</a>
+    <a href="#story" data-go="5">Story</a>
+    <a href="#contact" data-go="6">Contact</a>
   </nav>
   <div class="bar-right">
     <span class="bar-status"><i aria-hidden="true"></i>Available for freelance</span>
     <span class="bar-clock" title="Time in New Delhi" data-clock>New Delhi</span>
-    <button class="bar-copy" type="button" data-copy data-cursor="Copy email address">Copy email</button>
+    <button class="btn-copy" type="button" data-copy>Copy email</button>
   </div>
-  <button class="bar-toggle" id="barToggle" type="button" aria-expanded="false" aria-controls="barDrop">Menu</button>
 </header>
-<nav class="bar-drop" id="barDrop" aria-label="Menu">
-  <a href="#work" data-go="#work">Work</a>
-  <a href="#archive" data-go="#archive">Archive</a>
-  <a href="#about" data-go="#about">About</a>
-  <a href="#contact" data-go="#contact">Contact</a>
-  <button type="button" data-copy>Copy email</button>
-</nav>
 
-<main>
-  <!-- Hero: the page loads on a shut laptop under a headline; scrolling opens it, and the whole desktop lives inside its screen -->
-  <section class="hero" id="top" data-scene="cobalt">
-    <div class="intro" id="intro">
-      <p class="intro-title">Graphic Designer &amp; Video Editor <br>with <em>4+ Years</em> of Experience</p>
-      <p class="intro-sub">Currently designing and editing at The Night Marketer · New Delhi</p>
-    </div>
-    <div class="cam" id="cam">
-    <div class="laptop" id="laptop">
-      <div class="lid" id="lid">
-        <div class="screen" id="screen">
-          <div class="wall" id="wall">
-            <div class="mb">
-              <a class="mb-logo" href="#top" data-go="#top" aria-label="Ronak Bisht"><svg class="mb-apple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor"/></svg><b>Ronak Bisht</b></a>
-              <nav class="mb-menu" aria-label="Desktop menu">
-                <a href="#work" data-go="#work">Work</a>
-                <a href="#archive" data-go="#archive">Archive</a>
-                <a href="#about" data-go="#about">About</a>
-                <a href="#contact" data-go="#contact">Contact</a>
-              </nav>
-              <span class="mb-right"><span class="mb-status"><i aria-hidden="true"></i>Available for freelance</span><span class="mb-clock" data-clock>New Delhi</span></span>
-            </div>
-            <div class="desk-icons">
-              <a class="d-icon" href="#work" data-go="#work" data-mode="video" data-cursor="Drag · click to open"><i class="fold"></i><span>Videos</span></a>
-              <a class="d-icon" href="#work" data-go="#work" data-mode="design" data-cursor="Drag · click to open"><i class="fold"></i><span>Designs</span></a>
-              <a class="d-icon" href="#about" data-go="#about" data-cursor="Drag · click to open"><i class="doc">TXT</i><span>About.txt</span></a>
-            </div>
-            <div class="hero-content">
-              <ul class="hero-tags" aria-label="What I do">
-                <li class="tag">+ Graphic designer</li>
-                <li class="tag">+ Motion designer</li>
-                <li class="tag">+ Video editor</li>
-              </ul>
-              <h1 class="hero-name" id="heroName" aria-label="Ronak Bisht">RONAK BISHT</h1>
-              <p class="hero-sub">Graphic designer &amp; video editor</p>
-              <p class="hero-line">I turn ideas into visuals that grab attention &amp; build brands · New Delhi</p>
-            </div>
-            <nav class="dock" id="dock" aria-label="Dock">
-              <a class="app" href="#work" data-go="#work" data-mode="video" aria-label="Showreel" style="--bgc: linear-gradient(180deg, var(--cobalt-light), var(--cobalt-deep))">🎬<span class="tip">Showreel</span></a>
-              <a class="app" href="#work" data-go="#work" data-mode="design" aria-label="Designs" style="--bgc: linear-gradient(180deg, #fff, var(--sky))">🎨<span class="tip">Designs</span></a>
-              <a class="app" href="#archive" data-go="#archive" aria-label="Archive" style="--bgc: var(--mist)">🗂️<span class="tip">Archive</span></a>
-              <a class="app" href="https://open.spotify.com/playlist/3yXSVTAIa4t8dH3luyQ3CW" target="_blank" rel="noopener" aria-label="My playlist on Spotify" style="--bgc: transparent"><img src="assets/img/spotify.webp" alt="" width="256" height="256"><span class="tip">My playlist</span></a>
-              <a class="app" href="https://www.instagram.com/ronakgraphic.999/" target="_blank" rel="noopener" aria-label="Instagram" style="--bgc: transparent"><img src="assets/img/instagram.webp" alt="" width="256" height="256"><span class="tip">Instagram</span></a>
-              <span class="dock-sep" aria-hidden="true"></span>
-              <a class="app" href="#about" data-go="#about" aria-label="About me"><img src="assets/img/ronak.jpg" alt="" width="800" height="800"><span class="tip">About me</span></a>
-              <a class="app" href="#contact" data-go="#contact" aria-label="Contact" style="--bgc: linear-gradient(180deg, var(--cobalt-light), var(--cobalt))">✉️<span class="tip">Contact</span></a>
-            </nav>
-          </div>
-          <div class="power" id="power" aria-hidden="true"></div>
-        </div>
-        <a class="sticky" href="assets/Ronak-Bisht-Resume.pdf" target="_blank" rel="noopener" aria-label="Open my résumé (PDF)" data-cursor="Open my résumé"><p><b>my résumé</b><span>4+ yrs · PDF</span><span class="st-go">open me ↗</span></p></a>
-        <div class="lid-back" aria-hidden="true"><svg class="lid-apple" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor"/></svg></div>
+<!-- Every section is the same stage: words at the top, the room in the middle, controls at the bottom. -->
+<main id="film">
+
+  <!-- 0 · the room -->
+  <section class="shot" id="top">
+    <div class="panel p-hero" data-panel="0">
+      <div class="bottom">
+        <h1 class="role in">Graphic designer &amp; video editor <i>·</i> 4+ years <i>·</i> New Delhi</h1>
+        <p class="scroll-hint in"><span class="wheel" aria-hidden="true"></span>Scroll to step inside</p>
       </div>
-      <div class="base" id="base" aria-hidden="true"></div>
-      <div class="deck" aria-hidden="true"></div>
     </div>
-    </div>
-    <div class="hero-below">
-      <ul class="hero-tags" aria-hidden="true">
-        <li class="tag">+ Graphic designer</li>
-        <li class="tag">+ Motion designer</li>
-        <li class="tag">+ Video editor</li>
-      </ul>
-      <p class="hero-line">I turn ideas into visuals that grab attention &amp; build brands · New Delhi</p>
-    </div>
-    <div class="scroll-cue" aria-hidden="true"><i></i>Scroll</div>
   </section>
 
-  <!-- Work: the drum -->
-  <section class="sec" id="work" data-scene="night">
-    <div class="wrap">
-      <div class="inner sec-head sec-center">
-        <p class="eyebrow">Selected work</p>
-        <h2 class="h2 split">The <em>showcase</em></h2>
-        <p class="lead rv">Pick a category, then drag or swipe to spin the drum. The middle card plays. Click it to watch with sound.</p>
+  <!-- 1 · videos floating in front of the monitor -->
+  <section class="shot" id="work">
+    <div class="panel p-work" data-panel="1">
+      <div class="top">
+        <p class="eyebrow in"><b>01</b>Video · <span id="reelKinds">11</span> kinds of work</p>
+        <h2 class="h in" data-split>AI films, edits, motion and <span class="hl">3D</span>.</h2>
+        <div class="chips in" id="reelChips" role="tablist" aria-label="Video categories"></div>
       </div>
-      <div class="inner show-ui">
-        <div class="seg" id="seg" role="tablist" aria-label="Show">
-          <span class="seg-pill" id="segPill"></span>
-          <button type="button" role="tab" aria-selected="true" data-mode="video">Videos</button>
-          <button type="button" role="tab" aria-selected="false" data-mode="design">Designs</button>
-        </div>
-        <div class="seg seg-sm" id="chips" role="tablist" aria-label="Category"><span class="seg-pill" id="chipPill"></span></div>
-      </div>
-    </div>
-    <div class="stage" id="stage" tabindex="0" role="region" aria-label="Work drum. Left and right arrow keys browse, Enter opens." data-cursor="Drag">
-      <button class="stage-arrow prev" type="button" id="dPrev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="stage-arrow next" type="button" id="dNext" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-    </div>
-    <div class="wrap">
-      <div class="inner drum-ui">
-        <div class="drum-cap" aria-live="polite">
-          <span class="idx" id="dIdx">01 / 07</span>
-          <b id="dTitle">Raftaar AI ad</b>
-          <span id="dMeta">Raftaar · 0:24</span>
+      <div class="bottom">
+        <div class="caption in" id="reelCap">
+          <button class="arrow" type="button" id="reelPrev" aria-label="Previous reel">←</button>
+          <div class="cap-text"><b id="reelTitle"></b><span id="reelMeta"></span></div>
+          <button class="arrow" type="button" id="reelNext" aria-label="Next reel">→</button>
+          <button class="btn-sun" type="button" id="reelOpen">Watch with sound</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Archive -->
-  <section class="sec wrap" id="archive" data-scene="light">
-    <div class="inner">
-      <div class="sec-head sec-row">
-        <div class="sec-head">
-          <p class="eyebrow">Archive</p>
-          <h2 class="h2 split">Open a <em>folder</em></h2>
-        </div>
-        <p class="lead rv">The tools I work in and the brands I&rsquo;ve made work for. Click a folder, drag the cards around, and click one to see the work.</p>
+  <!-- 2 · designs on the wall -->
+  <section class="shot" id="designs">
+    <div class="panel p-designs" data-panel="2">
+      <div class="top">
+        <p class="eyebrow in"><b>02</b>Design · <span id="designKinds">16</span> kinds of work</p>
+        <h2 class="h in" data-split>Designs that earn the <span class="hl">wall</span>.</h2>
+        <div class="chips in" id="designChips" role="tablist" aria-label="Design categories"></div>
       </div>
-      <div class="arch rv" id="arch">
-        <div class="f-row" id="fRow">
-          <div class="f-anchor">
-            <button class="folder" type="button" data-set="toolkit" data-name="My toolkit" aria-expanded="false" data-cursor="Drag · click to open">
-              <span class="f-tab"></span><span class="f-back"></span>
-              <span class="f-peek"><img class="pk-tool" src="assets/img/tools/ps.svg" alt="" width="100" height="100" loading="lazy"><img class="pk-tool" src="assets/img/tools/claude.svg" alt="" width="100" height="100" loading="lazy"><img class="pk-tool" src="assets/img/tools/ae.svg" alt="" width="100" height="100" loading="lazy"></span>
-              <span class="f-front"><span class="f-sheen"></span></span>
-            </button>
-            <p class="f-label">My toolkit</p>
-          </div>
-          <div class="f-anchor">
-            <button class="folder" type="button" data-set="brands" data-name="Brands I've worked with" aria-expanded="false" data-cursor="Drag · click to open">
-              <span class="f-tab"></span><span class="f-back"></span>
-              <span class="f-peek"><img class="pk-tool" src="assets/img/brands/raftaar.jpg" alt="" width="150" height="150" loading="lazy"><img class="pk-tool" src="assets/img/brands/tnm.png" alt="" width="150" height="150" loading="lazy"><img class="pk-tool" src="assets/img/brands/fyb.jpg" alt="" width="150" height="150" loading="lazy"></span>
-              <span class="f-front"><span class="f-sheen"></span></span>
-            </button>
-            <p class="f-label">Brands I&rsquo;ve worked with</p>
-          </div>
-        </div>
-        <span class="arch-hint" id="archHint" hidden>Drag them around · click one to open it</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- About: "Hey, I'm Ronak" at his desk. Hover (or tap) the objects; he turns round when you hover him. Then the story so far. -->
-  <section class="sec wrap" id="about" data-scene="light">
-    <div class="inner">
-      <div class="hi">
-        <div class="hi-copy">
-          <p class="eyebrow">About</p>
-          <h2 class="h2 split">Hey, I'm <em>Ronak</em></h2>
-          <p class="lead rv">Graphic designer and video editor from New Delhi, with 4+ years across freelance, agency and in-house teams. Right now I design and edit at The Night Marketer.</p>
-          <p class="lead rv">Social creatives, campaign visuals, thumbnails, packaging, and short and long-form video, from the first idea to the final export.</p>
-          <ul class="tools rv" aria-label="Tools">
-            <li>Premiere Pro</li><li>After Effects</li><li>Photoshop</li><li>Illustrator</li><li>InDesign</li><li>Clip Studio Paint</li><li>AI video tools</li>
-          </ul>
-          <p class="room-hint rv"><span class="for-mouse">Hover over anything on my desk</span><span class="for-touch">Tap anything on my desk</span> 👀</p>
-        </div>
-        <div class="room rv" id="room">
-          <img class="room-img" src="assets/img/desk-back.webp" alt="Ronak at his desk: a shelf of books, a plant, a game controller, music and gym gear above a monitor, laptop and coffee mug" width="1122" height="1402" loading="lazy">
-          <img class="room-img room-face" src="assets/img/desk-front.webp" alt="" width="1122" height="1402" loading="lazy">
-          <img class="room-img room-open" src="assets/img/desk-drawer.webp" alt="" width="1122" height="1402" loading="lazy">
-          <div class="room-lit" id="roomLit" aria-hidden="true"><img src="assets/img/desk-back.webp" alt="" width="1122" height="1402" loading="lazy"></div>
-          <p class="room-say" id="roomSay" aria-live="polite"></p>
-          <!-- Steam off the coffee mug (his pick, option C of three): two smoky ribbons that twist as they rise -->
-          <span class="steam" aria-hidden="true"><svg viewBox="0 0 60 100" preserveAspectRatio="none">
-            <defs><linearGradient id="steamFade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9aa8bd" stop-opacity=".85"/><stop offset=".7" stop-color="#9aa8bd" stop-opacity=".35"/><stop offset="1" stop-color="#9aa8bd" stop-opacity="0"/></linearGradient></defs>
-            <path d="M26 100 C 16 82, 38 70, 26 52 S 14 26, 28 0"><animate attributeName="d" dur="3.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1; .45 0 .55 1" values="M26 100 C 16 82, 38 70, 26 52 S 14 26, 28 0; M26 100 C 38 84, 14 68, 30 50 S 42 24, 22 0; M26 100 C 16 82, 38 70, 26 52 S 14 26, 28 0"/></path>
-            <path d="M36 100 C 46 84, 24 70, 38 54 S 48 30, 34 6" opacity=".7"><animate attributeName="d" dur="4.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1; .45 0 .55 1" values="M36 100 C 46 84, 24 70, 38 54 S 48 30, 34 6; M36 100 C 26 82, 50 66, 34 50 S 22 28, 40 6; M36 100 C 46 84, 24 70, 38 54 S 48 30, 34 6"/></path>
-          </svg></span>
-          <button class="spot" type="button" data-sheet="anime" style="--l: 9.5%; --t: 7%; --w: 26%; --h: 13.6%"><span class="pill">Anime</span></button>
-          <span class="spot" style="--l: 36.6%; --t: 3.5%; --w: 26%; --h: 17%"><span class="pill">Still alive 🌱</span></span>
-          <span class="spot" style="--l: 64%; --t: 7%; --w: 26.5%; --h: 13.6%"><span class="pill">Games 🎮</span></span>
-          <button class="spot" type="button" data-sheet="music" style="--l: 9.5%; --t: 21%; --w: 26%; --h: 14%"><span class="pill">Music</span></button>
-          <button class="spot" type="button" data-sheet="music" style="--l: 36.6%; --t: 21%; --w: 26%; --h: 14%"><span class="pill">Music</span></button>
-          <button class="spot" type="button" data-sheet="gym" style="--l: 64%; --t: 21%; --w: 26.5%; --h: 14%"><span class="pill">Gym</span></button>
-          <span class="spot" data-quips="Privacy, bro 🙅‍♂️|Why are you lurking? 👀|Watch your own screen 😤|No peeking 🤫|Client work. Top secret 🔒" style="--l: 8%; --t: 50.5%; --w: 26%; --h: 17%"><span class="pill">Privacy, bro 🙅‍♂️</span></span>
-          <span class="spot r" style="--l: 81.5%; --t: 58%; --w: 12.5%; --h: 8.5%"><span class="pill">It's creatine, not coffee 💪</span></span>
-          <span class="spot drawer" data-say="It's &lt;em&gt;empty,&lt;/em&gt; lol" style="--l: 5.5%; --t: 82.5%; --w: 19.5%; --h: 6%"></span>
-          <span class="spot drawer" data-say="No &lt;em&gt;money&lt;/em&gt; in here 💸" style="--l: 5.5%; --t: 88.5%; --w: 19.5%; --h: 6%"></span>
-          <button class="spot me" type="button" data-sheet="about" style="--l: 37%; --t: 37%; --w: 27%; --h: 24%"><span class="pill">Hi 👋 About me</span></button>
-        </div>
-      </div>
-
-      <div class="tl-wrap" id="story">
-        <div class="sec-head">
-          <p class="eyebrow">Timeline</p>
-          <h2 class="h2 split">The <em>story</em> so far</h2>
-        </div>
-        <div class="tl rv" id="tl" tabindex="0" aria-label="Career timeline. Tap a clip, or use the left and right arrow keys.">
-          <div class="tl-ruler" id="tlRuler" aria-hidden="true"></div>
-          <div class="tl-track" id="tlTrack"><span class="tl-head" id="tlHead" aria-hidden="true"></span></div>
-          <div class="tl-study"><span style="flex: 1">Diploma in Design · DICE Academy · 2022</span><span style="flex: 2">B.Com · University of Delhi · 2023–26</span></div>
-          <div class="tl-card" id="tlCard" aria-live="polite"></div>
-          <div class="tl-nav">
-            <button class="tl-btn" type="button" id="tlPrev" aria-label="Previous chapter">←</button>
-            <span class="tc" id="tlTc"></span>
-            <button class="tl-btn" type="button" id="tlNext" aria-label="Next chapter">→</button>
-          </div>
+      <div class="bottom">
+        <div class="caption in">
+          <button class="arrow" type="button" id="wallPrev" aria-label="Previous set">←</button>
+          <div class="cap-text"><b id="wallTitle"></b><span id="wallMeta"></span></div>
+          <button class="arrow" type="button" id="wallNext" aria-label="Next set">→</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Contact -->
-  <section class="sec wrap contact" id="contact" data-scene="cobalt">
-    <div class="inner">
-      <div class="sec-head"><p class="eyebrow">Contact</p></div>
-      <ul class="c-rows">
-        <li><button class="c-row" type="button" data-copy data-cursor="Copy email address">drop me a cold <span class="c-end"><em>email</em><span class="c-arrow" aria-hidden="true">↗</span></span></button></li>
-        <li><a class="c-row" href="https://www.behance.net/ronakbisht" target="_blank" rel="noopener" data-cursor="Open Behance">see more on <span class="c-end"><em>Behance</em><span class="c-arrow" aria-hidden="true">↗</span></span></a></li>
-        <li><a class="c-row" href="https://www.instagram.com/ronakgraphic.999/" target="_blank" rel="noopener" data-cursor="Open Instagram">follow me on <span class="c-end"><em>Instagram</em><span class="c-arrow" aria-hidden="true">↗</span></span></a></li>
-      </ul>
-      <div class="c-mail rv"><span class="badge"><i aria-hidden="true"></i>Available for freelance</span><span data-email>ronakbisht84@gmail.com</span></div>
-      <p class="foot-big" aria-hidden="true">RON<em>a</em>K BISHT</p>
-      <footer class="foot">
-        <span>© <span id="year">2026</span> Ronak Bisht · New Delhi · <span data-clock>India</span></span>
-        <span class="foot-links">
-          <a class="foot-top" href="#top" data-go="#top"><span class="roll">Back to top ↑</span></a>
-        </span>
-      </footer>
+  <!-- 3 · toolkit + brands -->
+  <section class="shot" id="toolkit">
+    <div class="panel p-toolkit" data-panel="3">
+      <div class="top">
+        <p class="eyebrow in"><b>03</b>Toolkit</p>
+        <h2 class="h in" data-split>Everything I work <span class="hl">with</span>.</h2>
+        <div class="chips in" id="tileChips" role="tablist" aria-label="Tools or brands">
+          <button type="button" class="chip on" data-set="tools" role="tab" aria-selected="true">Tools<small>10</small></button>
+          <button type="button" class="chip" data-set="brands" role="tab" aria-selected="false">Brands<small>6</small></button>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="caption tool-cap in" id="toolCap" aria-live="polite"><b id="toolName"></b><span id="toolUse"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · about -->
+  <section class="shot" id="about">
+    <div class="panel p-about" data-panel="4">
+      <div class="top">
+        <p class="eyebrow in"><b>04</b>About</p>
+        <h2 class="h in" data-split>Hey, I'm <span class="hl">Ronak</span>.</h2>
+        <p class="sub in">Designer and editor from New Delhi. <span class="for-mouse">Click</span><span class="for-touch">Tap</span> a dot in my room.</p>
+      </div>
+      <div class="bottom">
+        <div class="row in">
+          <button class="btn-sun" type="button" data-focus="me">About me</button>
+          <a class="btn-ghost" href="assets/Ronak-Bisht-Resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · story -->
+  <section class="shot" id="story">
+    <div class="panel p-story" data-panel="5">
+      <div class="top">
+        <p class="eyebrow in"><b>05</b>Story</p>
+        <h2 class="h in" data-split>Four years, four <span class="hl">chapters</span>.</h2>
+      </div>
+      <div class="bottom">
+        <div class="chips story-chips in" id="storyChips" role="tablist" aria-label="Chapters"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · contact -->
+  <section class="shot" id="contact">
+    <div class="panel p-contact" data-panel="6">
+      <div class="top">
+        <p class="eyebrow in"><b>06</b>Contact</p>
+        <h2 class="h in" data-split>Let's make something people <span class="hl">stop</span> for.</h2>
+      </div>
+      <div class="bottom">
+        <div class="row in">
+          <button class="btn-sun" type="button" data-copy>Copy my email</button>
+          <a class="btn-ghost" href="https://www.behance.net/ronakbisht" target="_blank" rel="noopener">Behance ↗</a>
+          <a class="btn-ghost" href="https://www.instagram.com/ronakgraphic.999/" target="_blank" rel="noopener">Instagram ↗</a>
+          <a class="btn-ghost" href="assets/Ronak-Bisht-Resume.pdf" target="_blank" rel="noopener">Résumé ↗</a>
+        </div>
+        <footer class="foot in"><span class="badge"><i aria-hidden="true"></i>Available for freelance</span><span>ronakbisht84@gmail.com</span><span>© <span id="year">2026</span> Ronak Bisht · New Delhi · <span data-clock>India</span></span></footer>
+      </div>
     </div>
   </section>
 </main>
 
-<!-- Bottom sheet for the desk (About) -->
-<div class="sheet-layer" id="sheetLayer" aria-hidden="true">
-  <div class="sheet-backdrop" data-close></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Details" data-lenis-prevent>
-    <div class="sheet-grip" aria-hidden="true"></div>
-    <button class="sheet-close" type="button" data-close>Close</button>
-    <div class="sheet-body" id="sheetBody"></div>
+<!-- shot dots -->
+<nav class="dots" aria-label="Sections" id="dots"></nav>
+
+<!-- controls -->
+<div class="hud" id="hud">
+  <button class="hud-btn" type="button" id="btnSound" aria-pressed="false" aria-label="Sound on or off" data-tip="Sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" fill="currentColor"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="mute" d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+  </button>
+  <button class="hud-btn" type="button" id="btnNight" aria-pressed="false" aria-label="Day or night" data-tip="Day / night">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></g><path class="moon" d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z" fill="currentColor"/></svg>
+  </button>
+  <button class="hud-pill" type="button" id="btnFree" aria-pressed="false" aria-label="Look around the room"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z" fill="currentColor"/></svg><span>Look around</span></button>
+</div>
+<p class="free-hint" id="freeHint">Drag to look · scroll or W A S D to move · click things · Esc to go back</p>
+<!-- the opening film: plays first, can be skipped after 5 seconds -->
+<div class="opener" id="opener" aria-hidden="true">
+  <video id="filmVideo" playsinline preload="none"></video>
+  <button class="opener-sound" type="button" id="filmSound" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+    <span>Tap for sound</span>
+  </button>
+  <div class="opener-bar"><span id="filmBar"></span></div>
+</div>
+<button class="skip" type="button" id="skip">Skip intro <span aria-hidden="true">→</span></button>
+
+<div id="pins" aria-hidden="true"></div>
+<div class="tip" id="tip" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- focus: the room dims and blurs, one thing comes forward -->
+<div class="focus" id="focus" aria-hidden="true" role="dialog" aria-label="Details">
+  <div class="focus-card" id="focusCard">
+    <button class="x" type="button" id="focusClose" aria-label="Close">✕</button>
+    <div class="focus-body" id="focusBody"></div>
   </div>
 </div>
 
-<!-- Viewer -->
-<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Viewer" hidden>
-  <div class="lb-backdrop" data-close></div>
-  <button class="lb-btn lb-close" type="button" data-close>Close</button>
-  <div class="lb-body">
-    <div class="lb-media" id="lbMedia"></div>
-    <div class="lb-info">
-      <span class="idx" id="lbIdx"></span>
-      <b id="lbTitle"></b>
-      <span id="lbMeta"></span>
-      <div class="lb-nav"><button class="lb-btn" type="button" id="lbPrev">← Prev</button><button class="lb-btn" type="button" id="lbNext">Next →</button></div>
+<!-- viewer -->
+<div class="viewer" id="viewer" aria-hidden="true" role="dialog" aria-label="Work viewer">
+  <button class="x" type="button" id="viewClose" aria-label="Close">✕</button>
+  <button class="arrow v-prev" type="button" id="viewPrev" aria-label="Previous">←</button>
+  <div class="v-stage" id="viewStage"></div>
+  <button class="arrow v-next" type="button" id="viewNext" aria-label="Next">→</button>
+  <div class="v-cap"><b id="viewTitle"></b><span id="viewMeta"></span><span id="viewCount"></span></div>
+</div>
+
+<template id="t-me">
+  <div class="f-split">
+    <img class="f-photo" src="assets/img/ronak.jpg" alt="Ronak Bisht">
+    <div class="f-col">
+      <p class="eyebrow">About me</p>
+      <h3 class="f-title">Ronak Bisht</h3>
+      <p class="f-text">Graphic designer and video editor from New Delhi, with 4+ years across freelance, agency and in-house teams. Right now I design and edit at The Night Marketer.</p>
+      <p class="f-text">Social creatives, campaign visuals, thumbnails, packaging, and short and long-form video, from the first idea to the final export.</p>
+      <ul class="tools" aria-label="Tools"><li>Premiere Pro</li><li>After Effects</li><li>Photoshop</li><li>Illustrator</li><li>InDesign</li><li>Clip Studio Paint</li><li>AI video tools</li></ul>
+      <div class="row left"><a class="btn-sun" href="assets/Ronak-Bisht-Resume.pdf" target="_blank" rel="noopener">Open résumé ↗</a><button class="btn-ghost" type="button" data-copy>Copy email</button></div>
     </div>
   </div>
-</div>
-
-<div class="cursor" id="cursor" aria-hidden="true"></div>
-<p class="toast" id="toast" role="status"></p>
-
-<!-- Sheet contents -->
+</template>
 <template id="t-music">
   <p class="eyebrow">Music</p>
-  <h3 class="sheet-title">On <em>repeat</em></h3>
+  <h3 class="f-title">On repeat</h3>
   <a class="sheet-link" href="https://open.spotify.com/playlist/3yXSVTAIa4t8dH3luyQ3CW" target="_blank" rel="noopener"><img src="assets/img/spotify.webp" alt="" width="256" height="256">My playlist on Spotify ↗</a>
-  <div class="nowplaying"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><small>Now playing</small><span class="np-name">Juice WRLD</span></div>
   <div class="artists">
-    <div class="artist playing" data-name="Juice WRLD" role="button" tabindex="0"><span class="cover photo" style="--ph: url(/assets/img/artist-juice.jpg)"><span class="rank">#1</span></span><b>Juice WRLD</b><span class="genre">Hip-hop</span><a class="listen" href="https://open.spotify.com/search/Juice%20WRLD" target="_blank" rel="noopener">Listen on Spotify ↗</a></div>
-    <div class="artist" data-name="Seedhe Maut" role="button" tabindex="0"><span class="cover photo" style="--ph: url(/assets/img/artist-sm.jpg)"><span class="rank">#2</span></span><b>Seedhe Maut</b><span class="genre">DHH · Desi hip-hop</span><a class="listen" href="https://open.spotify.com/search/Seedhe%20Maut" target="_blank" rel="noopener">Listen on Spotify ↗</a></div>
-    <div class="artist" data-name="Karma" role="button" tabindex="0"><span class="cover type"><span class="rank">#3</span>K</span><b>Karma</b><span class="genre">DHH · Desi hip-hop</span><a class="listen" href="https://open.spotify.com/search/Karma%20rapper" target="_blank" rel="noopener">Listen on Spotify ↗</a></div>
+    <a class="artist" href="https://open.spotify.com/search/Juice%20WRLD" target="_blank" rel="noopener"><span class="cover" style="background-image:url(assets/img/artist-juice.jpg)"><span class="rank">#1</span></span><b>Juice WRLD</b><span class="genre">Hip-hop</span></a>
+    <a class="artist" href="https://open.spotify.com/search/Seedhe%20Maut" target="_blank" rel="noopener"><span class="cover" style="background-image:url(assets/img/artist-sm.jpg)"><span class="rank">#2</span></span><b>Seedhe Maut</b><span class="genre">DHH · Desi hip-hop</span></a>
+    <a class="artist" href="https://open.spotify.com/search/Karma%20rapper" target="_blank" rel="noopener"><span class="cover type"><span class="rank">#3</span>K</span><b>Karma</b><span class="genre">DHH · Desi hip-hop</span></a>
   </div>
   <p class="credit">Photos via Wikimedia Commons: Juice WRLD by Lexiou WesCudi, CC BY-SA 2.0, cropped. Seedhe Maut by Callmehelper, CC0.</p>
 </template>
 <template id="t-gym">
   <p class="eyebrow">Gym</p>
-  <h3 class="sheet-title">Building <em>muscle</em></h3>
+  <h3 class="f-title">Building muscle</h3>
   <figure class="hero-shot">
     <img src="assets/img/goggins.jpg" alt="David Goggins running the Badwater Ultramarathon through Death Valley" width="960" height="540">
-    <span class="hero-quote">Stay <em>hard.</em></span>
+    <span class="hero-quote">Stay hard.</span>
     <figcaption>David Goggins, Badwater Ultramarathon 2007. U.S. Navy photo, public domain.</figcaption>
   </figure>
-  <p class="sheet-sub">The gym is part of the routine: lifting, training and getting stronger. David Goggins is the push.</p>
-  <div class="chips"><span class="chip">Gym</span><span class="chip">Building muscle</span><span class="chip">Stay hard</span></div>
-</template>
-<template id="t-cricket">
-  <p class="eyebrow">Cricket</p>
-  <h3 class="sheet-title">On the <em>pitch</em></h3>
-  <p class="sheet-sub">When I'm not editing, there's a good chance I'm playing cricket.</p>
-  <div class="chips"><span class="chip">Cricket</span><span class="chip">Off-screen</span></div>
+  <p class="f-text">The gym is part of the routine: lifting, training and getting stronger. David Goggins is the push.</p>
+  <ul class="tools"><li>Gym</li><li>Building muscle</li><li>Stay hard</li></ul>
 </template>
 <template id="t-anime">
   <p class="eyebrow">Anime</p>
-  <h3 class="sheet-title">Anime, <em>sometimes</em></h3>
+  <h3 class="f-title">Anime, sometimes</h3>
   <div class="posters">
-    <div class="poster-card" style="--ph: url(/assets/img/anime-onepiece.jpg)"><span class="rank">#1</span><b>One Piece</b><span class="by">Eiichiro Oda</span></div>
-    <div class="poster-card" style="--ph: url(/assets/img/anime-bleach.jpg)"><span class="rank">#2</span><b>Bleach</b><span class="by">Tite Kubo</span></div>
-    <div class="poster-card" style="--ph: url(/assets/img/anime-vinland.jpg)"><span class="rank">#3</span><b>Vinland Saga</b><span class="by">Makoto Yukimura</span></div>
-    <div class="poster-card" style="--ph: url(/assets/img/anime-hxh.jpg)"><span class="rank">#4</span><b>Hunter × Hunter</b><span class="by">Yoshihiro Togashi</span></div>
+    <div class="poster-card" style="background-image:url(assets/img/anime-onepiece.jpg)"><span class="rank">#1</span><b>One Piece</b><span class="by">Eiichiro Oda</span></div>
+    <div class="poster-card" style="background-image:url(assets/img/anime-bleach.jpg)"><span class="rank">#2</span><b>Bleach</b><span class="by">Tite Kubo</span></div>
+    <div class="poster-card" style="background-image:url(assets/img/anime-vinland.jpg)"><span class="rank">#3</span><b>Vinland Saga</b><span class="by">Makoto Yukimura</span></div>
+    <div class="poster-card" style="background-image:url(assets/img/anime-hxh.jpg)"><span class="rank">#4</span><b>Hunter × Hunter</b><span class="by">Yoshihiro Togashi</span></div>
   </div>
   <p class="credit">Cover art © the creators and their publishers, shown via Wikipedia.</p>
 </template>
-<template id="t-about">
-  <p class="eyebrow">About me</p>
-  <h3 class="sheet-title">Hi, I'm <em>Ronak</em></h3>
-  <p class="sheet-sub">Graphic designer and video editor from New Delhi. B.Com from Delhi University, a design diploma from DICE Academy, and 4+ years of design and editing.</p>
-  <div class="chips"><span class="chip">Music</span><span class="chip">Gym</span><span class="chip">Cricket</span><span class="chip">Anime</span></div>
-  <div><a class="lb-btn" style="color: var(--cobalt); border-color: var(--line); display: inline-block; text-decoration: none" href="#story" data-go="#story">Read the full story ↓</a></div>
-</template>
+
+<noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#1a1030;color:#fff;font:16px system-ui;z-index:99">This site is a live 3D room, so it needs JavaScript. Email: ronakbisht84@gmail.com</p></noscript>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
-<script type="module" src="js/main.js?v=56"></script>
-<script>
-  // Failsafe: never leave the laptop closed if a script fails to load.
-  setTimeout(function () { if (!window.__rbBoot) document.documentElement.classList.remove('boot'); }, 6000);
-</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module" src="js/main.js?v=13"></script>
 </body>
 </html>
