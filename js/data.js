@@ -42,15 +42,45 @@ export const VIDEOS = [{ label: 'Best work', main: true, items: [REEL, ...BEST_V
 export const DESIGNS = [{ label: 'Best work', main: true, items: BEST_DESIGNS.map(byId) }, ...DES];
 const group = (list, name) => list.find(c => c.label === name).items;
 
-// Case studies: they hang on the same wall after the designs. Only true things here.
-// `result` is empty until there is a real number to show; then it appears by itself.
+const byClient = (name, max = 14) => {
+  const v = VID.flatMap(c => c.items).filter(x => x.client === name), d = DES.flatMap(c => c.items).filter(x => x.client === name), out = [];
+  for (let i = 0; out.length < max && (i < v.length || i < d.length); i++) { if (v[i]) out.push(v[i]); if (d[i] && out.length < max) out.push(d[i]); }
+  return out;
+};
+// Case studies: three equal reels on the wall, and "See how I made it" opens the whole story as a page. Only true things here.
+// `views` are real numbers from the client's Instagram. Add a line when there is a new screenshot; the badge and the result appear by themselves.
+const VIEWS = { 'raftaar-groceries-in-30-minutes-3257': '120K' };
+const reel = id => { const it = byId(id); if (it && VIEWS[id]) it.views = VIEWS[id]; return it; };
+const m = (name, clip = true) => ({ poster: `work/case/${name}.jpg`, clip: clip ? `work/case/${name}.mp4` : '' });
 export const CASES = [
-  { label: 'Raftaar', title: 'Ads that feel like tiny films', job: 'A grocery app that delivers in 30 minutes.', did: 'AI story ads that start with people, not the product. Two brothers talk about a new TV, and the chat leads to the lucky draw.', result: '',
-    show: ['raftaar-two-brothers-one-lucky-draw-2e56', 'raftaar-mausi-ki-sardi-day-1-8813', 'raftaar-groceries-in-30-minutes-3257'].map(byId) },
-  { label: 'Double Seven', title: 'A host who does not exist', job: 'Cold pressed cooking and hair oils.', did: 'AI ads with a host who talks like a neighbour. Soft window light and a home that looks lived in, so it feels like a friend talking.', result: '',
-    show: ['double-seven-cold-pressed-coconut-oil-18d3', 'double-seven-in-the-kitchen-48f2', 'double-seven-diwali-with-maa-73e5'].map(byId) },
-  { label: 'Akaari', title: 'No camera, no model', job: 'Fine jewellery that needed film and photos.', did: 'A 16 second jewellery film and a set of product photos, all made with AI. The stones had to stay sharp in every shot.', result: '',
-    show: ['akaari-the-jewellery-film-b289', 'akaari-emerald-drops-ce89', 'akaari-everyday-gold-ca40'].map(byId) },
+  { label: 'Raftaar', title: 'Ads that feel like tiny films', key: 'Films', job: 'A grocery app that delivers in 30 minutes.', did: 'Funny little family stories, made with AI. The app comes in only when someone needs it.',
+    show: ['raftaar-groceries-in-30-minutes-3257', 'raftaar-two-brothers-one-lucky-draw-2e56', 'raftaar-mausi-ki-sardi-day-1-8813'].map(reel), all: byClient('Raftaar'),
+    made: 'Story ads, offer reels and cartoons', tools: ['chatgpt', 'gemini', 'elevenlabs', 'pr'],
+    problem: 'Most grocery ads look the same: a product, a price and a logo. People scroll past them.', idea: 'Start with a small funny story at home. The app comes in only when someone in the story needs it.',
+    how: 'How I <em>Made</em> it', steps: [
+      { ...m('raf-1', false), h: 'The picture', p: 'First, one AI picture for every shot. Same faces, same house.' },
+      { ...m('raf-2'), h: 'The raw clip', p: 'Each picture becomes a short AI clip where the person talks.' },
+      { ...m('raf-3'), h: 'The edit', p: 'Then I cut it tight and add captions, sound and the logo.' }],
+    compare: { src: 'work/case/raf-ab.mp4', poster: 'work/case/raf-ab.jpg', h: 'Drag to see the <em>Edit</em>', p: 'Left is the raw AI clip. Right is the same second in the finished ad: closer, with captions and the logo.' },
+    result: { item: 'raftaar-groceries-in-30-minutes-3257', big: '120K', p: 'views on this one reel' } },
+  { label: 'Double Seven', title: 'A host who does not exist', key: 'Exist', job: 'Cold pressed cooking and hair oils.', did: 'One AI host who talks like a neighbour, in a home that looks lived in.',
+    show: ['double-seven-cold-pressed-coconut-oil-18d3', 'double-seven-in-the-kitchen-48f2', 'double-seven-diwali-with-maa-73e5'].map(reel), all: byClient('Double Seven'),
+    made: 'AI ads and a Diwali film', tools: ['chatgpt', 'gemini', 'pr'],
+    problem: 'The oils needed a real-looking person using them at home. A normal shoot needs a model, a kitchen and a crew.', idea: 'Make one AI host and keep her the same in every scene, so she feels like someone you know.',
+    how: 'How I <em>Made</em> it', steps: [
+      { ...m('ds-1', false), h: 'The picture', p: 'The host, the light and the real bottle, all in one AI picture.' },
+      { ...m('ds-2'), h: 'The raw clip', p: 'The picture starts to move and talk.' },
+      { ...m('ds-3'), h: 'The edit', p: 'Then I join the shots and add warmer colour, music and the logo.' }],
+    more: { h: 'One host, every <em>Scene</em>', p: 'Same face, same saree, three places at home.', clips: [m('ds-a'), m('ds-b'), m('ds-c')] },
+    say: 'No shoot. No studio. <em>No model</em>' },
+  { label: 'Aditi Bhatia', title: 'Style advice you want to watch', key: 'Watch', job: 'A personal stylist who teaches on Instagram.', did: 'The advice was good, the old edits were plain. I gave her reels a look as good as her clothes.',
+    show: ['personal-stylist-my-style-journey-0f34', 'personal-stylist-dress-with-confidence-316d', 'personal-stylist-the-stretch-pants-a276'].map(reel), all: ['personal-stylist-my-style-journey-0f34', 'personal-stylist-dress-with-confidence-316d', 'personal-stylist-the-stretch-pants-a276', 'personal-stylist-finding-your-style-293c'].map(reel),
+    made: 'Talking head reels', tools: ['pr', 'ae', 'ps'],
+    problem: 'Good advice, but the old edits were plain. One person talking, and nothing to make you stop.', idea: 'Make every reel look as good as the clothes she talks about.',
+    how: 'What I <em>Changed</em>', steps: [
+      { ...m('ad-1'), h: 'Big words', p: 'One strong word at a time, so you read along.' },
+      { ...m('ad-2'), h: 'Clean cards', p: 'She says dress, you see the dress.' },
+      { ...m('ad-3'), h: 'Close-ups', p: 'You see the fabric while she explains it.' }] },
 ];
 // Services come after the case studies. `time` is how long it takes; empty = not shown. `ask` = no examples, it opens WhatsApp with this message.
 const mix = (...lists) => { const out = []; for (let i = 0; i < 9; i++) for (const l of lists) if (l[i] && !out.includes(l[i])) out.push(l[i]); return out.slice(0, 18); };
@@ -67,12 +97,6 @@ export const SERVICES = [
 export const REVIEWS = [];
 
 // everything made for one client, video and design taken in turn
-const byClient = (name, max = 14) => {
-  const v = VID.flatMap(c => c.items).filter(x => x.client === name), d = DES.flatMap(c => c.items).filter(x => x.client === name), out = [];
-  for (let i = 0; out.length < max && (i < v.length || i < d.length); i++) { if (v[i]) out.push(v[i]); if (d[i] && out.length < max) out.push(d[i]); }
-  return out;
-};
-
 // Tools say what they are for; they do not open work.
 export const TOOLS = [
   { key: 'ps', name: 'Photoshop', use: 'Retouching and social media creatives', icon: 'assets/img/tools/ps.svg' },

@@ -1,6 +1,6 @@
 // The room video is the background. One small scroll plays it to the next section, where it stops and the live layer comes in.
 import { Film, LightFilm, Loop } from './player.js?v=2';
-import { VIDEOS, DESIGNS, CASES, SERVICES, REVIEWS, TOOLS, BRANDS, STORY, LINES, LOGOS, LINKS, EMAIL, PHONE, HELLO } from './data.js?v=8';
+import { VIDEOS, DESIGNS, CASES, SERVICES, REVIEWS, TOOLS, BRANDS, STORY, LINES, LOGOS, LINKS, EMAIL, PHONE, HELLO } from './data.js?v=10';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, mod = (a, n) => ((a % n) + n) % n;
@@ -8,6 +8,7 @@ const ease = t => t * t * t * (t * (t * 6 - 15) + 10), wait = ms => new Promise(
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
 const body = document.body, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const aboutPhotos = () => $$('#photo img').forEach(x => { if (x.dataset.src) { x.src = x.dataset.src; delete x.dataset.src; } });
 const data = await (await fetch('film/film.json', { cache: 'no-cache' })).json();
 const canvas = $('#film'), small = matchMedia('(hover: none)').matches || !!navigator.connection?.saveData, sharp = !new URLSearchParams(location.search).has('light') && await Film.can(data);
 const film = sharp ? new Film(canvas, $('#stops'), data, small) : new LightFilm(canvas, $('#stops'), data, 'low', small);
@@ -26,10 +27,12 @@ function size() {
 }
 
 /* ---------- the room in 3D: where a point of the back wall is on the picture ---------- */
+// the film has a slight lens curve (it came with the colour grade), so every point laid over it gets the same curve
+const bend = (k, x, y) => { if (!data.lens) return [x, y]; const a = (x - 959.5) / 960, b = (y - 539.5) / 960, r = Math.min(data.lens.r2, a * a + b * b), g = data.lens[k], s = g[0] + r * (g[1] + r * (g[2] + r * g[3])); return [959.5 + a * s * 960, 539.5 + b * s * 960]; };
 function project(c, [x, y, z]) {
   const [cx, cy, cz, yaw, pit, l] = c, sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit), dx = x - cx, dy = y - cy, dz = z - cz;
   const f = -sy * cp * dx + co * cp * dy + sp * dz, r = co * dx + sy * dy, u = sy * sp * dx - co * sp * dy + cp * dz;
-  return [fit.x + (960 + 540 * r / f * l) * fit.s, fit.y + (540 - 540 * u / f * l) * fit.s, f];
+  const [px, py] = bend('out', 960 + 540 * r / f * l, 540 - 540 * u / f * l); return [fit.x + px * fit.s, fit.y + py * fit.s, f];
 }
 function quad(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {      // lays a w × h box onto four corners
   const a = x1 - x2, b = x3 - x2, c = x0 - x1 + x2 - x3, d = y1 - y2, e = y3 - y2, f = y0 - y1 + y2 - y3, k = a * e - b * d, g = (c * e - b * f) / k, i = (a * f - c * d) / k;
@@ -37,15 +40,18 @@ function quad(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {      // lays a w
 }
 const pins = [
   { e: $('#screen'), w: 1630, h: 918, x: .93, y: -.21, z: 1.107, m: .697 },
-  { e: $('#name'), w: 1160, h: 540, x: .93, y: -.012, z: 1.985, m: 2.24, max: .9 },
+  { e: $('#name'), w: 1160, h: 540, x: .93, y: -.012, z: 1.985, m: 2.24, max: .87 },
   { e: $('#photo'), w: 660, h: 815, x: .93, y: -.02, z: 2.2, m: .44 },
+  // the résumé sticky notes: on the corner of the monitor in Contact, and on the desk (phones: on the wall) at the very end
+  { e: $('#memo'), w: 300, h: 300, get x() { return tall ? .75 : 1.222; }, y: -.216, get z() { return tall ? 1.11 : .97; }, get m() { return tall ? .185 : .155; }, turn: -.07 },
+  { e: $('#memo2'), w: 300, h: 300, get x() { return tall ? .93 : .27; }, get y() { return tall ? 0 : -.565; }, get z() { return tall ? 1.32 : .772; }, get m() { return tall ? .2 : .215; }, turn: .09, get flat() { return !tall; } },
 ];
 // the headline is a fixed size on the wall, but never wider than most of the screen (phones)
 function room(p) { const c = data.cams[S[1]], a = project(c, [p.x - .5, p.y, p.z]), b = project(c, [p.x + .5, p.y, p.z]); return Math.min(1, p.max * W / ((b[0] - a[0]) * p.m)); }
 function pin(c) {
   for (const p of pins) {
     const k = p.e.id === 'photo' && tall ? .8 : p.max ? room(p) : 1, a = p.m / 2 * k, b = p.m * p.h / p.w / 2 * k;
-    const q = [[-a, b], [a, b], [a, -b], [-a, -b]].map(([x, z]) => project(c, [p.x + x, p.y, p.z + z]));
+    const s = Math.sin(p.turn || 0), o = Math.cos(p.turn || 0), q = [[-a, b], [a, b], [a, -b], [-a, -b]].map(([x, z]) => [x * o - z * s, x * s + z * o]).map(([x, z]) => project(c, p.flat ? [p.x + x, p.y + z, p.z] : [p.x + x, p.y, p.z + z]));
     const on = q.every(v => v[2] > .08) && Math.max(...q.map(v => v[0])) > 0 && Math.min(...q.map(v => v[0])) < W && Math.max(...q.map(v => v[1])) > 0 && Math.min(...q.map(v => v[1])) < H;
     if (on) p.e.style.transform = quad(p.w, p.h, q);
     if (on !== p.on) { p.on = on; p.e.style.visibility = on ? 'visible' : 'hidden'; }
@@ -60,7 +66,7 @@ function pin(c) {
 /* ---------- Contact never quite stops: the camera keeps backing away, the words stay on the wall and get smaller with it, and they fade when the camera flies up ---------- */
 const FLOW = data.marks;      // pictures after Contact: where the chair comes in, and where the camera starts to fly up
 const mouse = matchMedia('(hover: hover)').matches; let flow = null;
-const busy = () => over() || document.hidden || $('#bubble').classList.contains('open') || (mouse && !!$('#contact a:hover, #contact button:hover, #bubble:hover'));
+const busy = () => over() || document.hidden || $('#bubble').classList.contains('open') || (mouse && !!$('#contact a:hover, #contact button:hover, #bubble:hover, #memo:hover'));
 function flowStep(dt) {
   const words = here === 7, to = words && !flow.hurry && busy() ? 0 : words && flow.hurry ? 2.5 : 1;      // someone is about to tap something: wait for them
   flow.v += (to - flow.v) * Math.min(1, dt * 3); const p = Math.min(S[LAST], pos + flow.v * 60 * dt); if (film.ready(p + 1)) pos = p;
@@ -74,18 +80,18 @@ function wordsOnWall(c) {
   if (here !== 7) return; const w = $('#contact .words');
   if (!hold || hold.W !== W || hold.H !== H) {
     const c0 = data.cams[S[7]], [cx, cy, cz, yaw, pit, l] = c0, X = W / 2, Y = R * (tall ? 4.4 : 1.7), fx = -clamp(FOCUS[7] * fit.s - W / 2, 0, Math.max(0, fit.spare));
-    const u = ((X - fx) / fit.s - 960) / 540 / l, v = (540 - (Y - fit.y) / fit.s) / 540 / l, sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit), d = [-sy * cp + u * co + v * sy * sp, co * cp + u * sy - v * co * sp, sp + v * cp], t = -cy / d[1];
+    const [ux, uy] = bend('back', (X - fx) / fit.s, (Y - fit.y) / fit.s), u = (ux - 960) / 540 / l, v = (540 - uy) / 540 / l, sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit), d = [-sy * cp + u * co + v * sy * sp, co * cp + u * sy - v * co * sp, sp + v * cp], t = -cy / d[1];
     hold = { W, H, X, Y, at: [cx + d[0] * t, 0, cz + d[2] * t] }; hold.k = project(c0, hold.at)[2] / l; w.style.transformOrigin = `${X}px ${Y}px`;
   }
   const [x, y, f] = project(c, hold.at), k = Math.min(1, hold.k / (f / c[5]));
   w.style.transform = pos <= S[7] ? '' : `translate(${x - hold.X}px,${y - hold.Y}px) scale(${k})`;
 }
 // the desk phone in the picture, and where it goes as the camera backs away
-const spotOf = ([cx, cy, cz, yaw, pit, l], [x, y, z]) => { const sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit), dx = x - cx, dy = y - cy, dz = z - cz, f = -sy * cp * dx + co * cp * dy + sp * dz; return [960 + 540 * (co * dx + sy * dy) / f * l, 540 - 540 * (sy * sp * dx - co * sp * dy + cp * dz) / f * l, f]; };
+const spotOf = ([cx, cy, cz, yaw, pit, l], [x, y, z]) => { const sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit), dx = x - cx, dy = y - cy, dz = z - cz, f = -sy * cp * dx + co * cp * dy + sp * dz; return [...bend('out', 960 + 540 * (co * dx + sy * dy) / f * l, 540 - 540 * (sy * sp * dx - co * sp * dy + cp * dz) / f * l), f]; };
 const DESK = (() => { const [cx, cy, cz, yaw, pit, l] = data.cams[S[7]], u = (700 - 960) / 540 / l, v = (540 - 914) / 540 / l, sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit), d = [-sy * cp + u * co + v * sy * sp, co * cp + u * sy - v * co * sp, sp + v * cp], t = (.768 - cz) / d[2]; return [cx + d[0] * t, cy + d[1] * t, .768]; })();
 function followPhone(c) {
-  const c0 = data.cams[S[7]], [x, y, f] = spotOf(c, DESK), k = spotOf(c0, DESK)[2] / f, far = [DESK[0], DESK[1] + .06, DESK[2]], flat = (spotOf(c, far)[1] - y) / (spotOf(c0, far)[1] - 914) / k, ph = $('#phone');
-  ph.style.transform = `translate(${x - 700 * k}px,${y - 914 * k}px) scale(${k})`; ph.style.setProperty('--fk', Math.pow(k, -.6)); $('#lit').style.scale = `1 ${flat}`;
+  const c0 = data.cams[S[7]], [x, y, f] = spotOf(c, DESK), [x0, y0, f0] = spotOf(c0, DESK), k = f0 / f, far = [DESK[0], DESK[1] + .06, DESK[2]], flat = (spotOf(c, far)[1] - y) / (spotOf(c0, far)[1] - y0) / k, ph = $('#phone');
+  ph.style.transform = `translate(${x - x0 * k}px,${y - y0 * k}px) scale(${k})`; ph.style.setProperty('--fk', Math.pow(k, -.6)); $('#lit').style.scale = `1 ${flat}`;
 }
 
 /* ---------- moving between sections ---------- */
@@ -111,7 +117,7 @@ async function jump(i) {
   $('#cut').classList.remove('on'); jumping = false; if (i === 7 && !calm) flow = { v: 0 };
 }
 // a sharp still for the stops that have no loop
-function still(i) { film.stops.forEach((s, k) => { if (LOOPS[data.stops[k].name]) s.f = -1; }); film.loadStops(i); [i, i + 1, i - 1].forEach(k => fetchLoop(NAMES[k])); }
+function still(i) { if (i > 4) body.style.setProperty('--lit', `url(${new URL('film/contact.webp', location.href)})`); if (i > 3) aboutPhotos(); if (i > 1) $('#box').style.backgroundImage = 'url(img/box.webp)'; film.stops.forEach((s, k) => { if (LOOPS[data.stops[k].name]) s.f = -1; }); film.loadStops(i); [i, i + 1, i - 1].forEach(k => fetchLoop(NAMES[k])); }
 function hideSec() { const n = cur(); $('#' + n)?.classList.remove('in'); sections[n]?.leave?.(); }
 function showSec() { const n = cur(); body.dataset.at = n; $('#' + n)?.classList.add('in'); sections[n]?.enter?.(); $$('#dots button').forEach(b => b.classList.toggle('on', +b.dataset.s === here && (here !== 3 || +b.dataset.k === turnNo))); }
 function leave() { if (!here) return; hideSec(); here = 0; body.dataset.at = ''; }
@@ -119,13 +125,18 @@ function enter(i) {
   here = i; turnAt = performance.now(); body.classList.remove('slow'); const n = NAMES[i]; if (n === 'reels' || (tall && n === 'story')) soften(); hold = null; showSec(); still(i); $('#dots').classList.add('in');
 }
 const soft = $('#soft').getContext('2d');
-function soften() { try { soft.drawImage(canvas, 0, 0, 192, 108); } catch (e) {} }
+// the window behind the videos: grey first, then dark pink (#080307 in the shadows, #270c1d in the light)
+function soften() {
+  try { soft.globalCompositeOperation = 'source-over'; soft.drawImage(canvas, 0, 0, 192, 108); } catch (e) { return; }
+  for (const [how, colour] of [['saturation', '#808080'], ['multiply', '#1f0916'], ['lighter', '#080307']]) { soft.globalCompositeOperation = how; soft.fillStyle = colour; soft.fillRect(0, 0, 192, 108); }
+}
 
 /* ---------- the living room: while the camera rests, a short loop plays (light, steam, notes, curtains, chair) ---------- */
 const live = { name: '', t: 0, v: 0, maps: new Map(), busy: new Set(), packs: {}, fade: 0, snap: document.createElement('canvas') }, LOOPS = film.loops || {}, film2 = canvas.getContext('2d', { alpha: false });
 live.snap.width = canvas.width; live.snap.height = canvas.height;
 async function fetchLoop(n) {
   const L = LOOPS[n]; if (!L || live.packs[n]) return; live.packs[n] = [];
+  for (const s = S[NAMES.indexOf(n)]; !film.ready(s) || !film.ready(pos);) await wait(120);      // the film itself comes first on a slow line
   try { const buf = await (await fetch(L.file)).arrayBuffer(); if (sharp) { live.packs[n] = { L, buf, length: L.sizes.length }; return; } let o = 0; live.packs[n] = L.sizes.map(z => { const b = new Blob([new Uint8Array(buf, o, z)], { type: 'image/webp' }); o += z; return b; }); } catch { delete live.packs[n]; }
 }
 function liveStep(dt) {
@@ -280,12 +291,14 @@ sections.designs = (() => {
 
 // after the frames of the turn before have gone up, the next ones come down
 const wallWait = () => performance.now() - wallWait.t < 600 ? 240 : 0; wallWait.t = -1e4;
+const eye = it => it.views ? `<i class="eye"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.500 12.500C6 5.500 18 5.500 21.500 12.500"/><circle cx="12" cy="13.200" r="3" fill="currentColor"/></svg>${it.views}</i>` : '';
 sections.cases = (() => {
   const host = $('#cases .hang'), tell = $('#cases .tell'), bar = $('#cases .chips'); let k = 0, live = false, frames = [], t;
-  const words = c => { tell.innerHTML = `<h3>${c.title}</h3><p>${c.job}</p><p>${c.did}</p>${c.result ? `<p class="res">${c.result}</p>` : ''}<button type="button">See all ${c.label} work</button>`; $('button', tell).onclick = () => view(BRANDS.find(b => b.name === c.label)?.work || c.show, 0); };
+  const words = c => { tell.innerHTML = `<h3>${c.title}</h3><p>${c.job}</p><p>${c.did}</p><button type="button">See how I made it</button>`; $('button', tell).onclick = () => openCase(k); };
+  // three equal frames, all three are finished reels
   function hang(delay = 0) {
-    const c = CASES[k], wide = W / R / 2, sizes = c.show.map((it, i) => { const w = (tall ? [3.75, 2.75, 2.75] : [3.4, 2.55, 2.55])[i]; return [w, (w - .22) / (it.w / it.h) + .22]; });
-    frames = inRow(sizes, tall ? wide : wide - 2.95, tall ? 7.75 : H / R / 2 + .3, tall ? .2 : .32).map((f, i) => { const it = c.show[i], e = el('button', 'fr' + (it.type === 'video' ? ' film' : ''), `<span><img alt="" draggable="false" src="${it.card || it.poster}"></span>`); e.setAttribute('aria-label', it.title); hangUp(host, e, f, i, delay); e.onclick = () => view(c.show, i); return { ...f, e }; });
+    const c = CASES[k], wide = W / R / 2, w = tall ? 3.02 : 2.82, sizes = c.show.map(it => [w, (w - .22) / (it.w / it.h) + .22]);
+    frames = inRow(sizes, tall ? wide : wide - 2.95, tall ? 7.6 : H / R / 2 + .3, tall ? .22 : .32).map((f, i) => { const it = c.show[i], e = el('button', 'fr film', `<span><img alt="" draggable="false" src="${it.card || it.poster}">${eye(it)}</span>`); e.setAttribute('aria-label', it.title); hangUp(host, e, f, i, delay); e.onclick = () => view(c.show, i); return { ...f, e }; });
     clearTimeout(t); tell.classList.remove('on'); t = setTimeout(() => { words(c); tell.classList.add('on'); }, calm ? 0 : delay + 380);
   }
   const set = i => { takeDown(frames); k = i; hang(220); };
@@ -308,7 +321,7 @@ sections.services = (() => {
 const BOX = window.BOX = { x: 585, y: 457, w: 751, h: 606, n: 23 };
 sections.toolkit = (() => {
   const box = $('#box'), host = $('#icons'); let set = 'tools', tok = 0, lid = 0, picked = null, open = false;
-  Object.assign(box.style, { left: BOX.x + 'px', top: BOX.y + 'px', width: BOX.w + 'px', height: BOX.h + 'px', background: `url(img/box.webp) 0 0/${BOX.w * 6}px ${BOX.h * 4}px` });
+  Object.assign(box.style, { left: BOX.x + 'px', top: BOX.y + 'px', width: BOX.w + 'px', height: BOX.h + 'px', backgroundSize: `${BOX.w * 6}px ${BOX.h * 4}px` });
   const put = v => { lid = v; const k = clamp(Math.round(v), 0, BOX.n - 1); box.style.backgroundPosition = `${-(k % 6) * BOX.w}px ${-(k / 6 | 0) * BOX.h}px`; };
   const run = (ms, fn, my) => new Promise(r => { const t0 = performance.now(), f = t => { if (my !== tok) return r(); const u = clamp((t - t0) / ms); fn(u); u < 1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); });
   const spot = i => set === 'tools' ? [960 + (i % 5 - 2) * 116, 574 + (i / 5 | 0) * 116, 1] : [960 + (i % 3 - 1) * 150, 572 + (i / 3 | 0) * 120, 1.06];
@@ -339,12 +352,18 @@ sections.toolkit = (() => {
   };
 })();
 
-sections.about = {};
+// the photo on the wall is three designs of the same picture; they change by themselves, a tap shows the next one
+sections.about = (() => {
+  const L = $$('#photo img'); let k = 0, t;
+  const next = () => { const a = L[k]; k = mod(k + 1, L.length); const b = L[k]; L.forEach(x => x.classList.remove('was', 'now')); a.classList.add('was'); b.offsetWidth; b.classList.add('now'); }, run = () => { clearInterval(t); if (!calm) t = setInterval(() => { if (!over()) next(); }, 3600); };
+  $('#photo').onclick = () => { next(); run(); };
+  return { enter() { aboutPhotos(); run(); }, leave() { clearInterval(t); }, get state() { return { k }; } };
+})();
 $('#more').onclick = () => { $('#card').hidden = false; layer(() => { $('#card').hidden = true; }); }; $('#card').onclick = e => { if (e.target.id === 'card' || e.target.closest('.x')) shutLayer(); };
 
 sections.story = (() => {
   const wave = k => { let d = ''; for (let x = 6; x < 396; x += 9) { const z = x + k * 131, a = 92 * (.1 + .34 * Math.abs(Math.sin(z * .071) * Math.cos(z * .023 + 1) + .3 * Math.sin(z * .41))); d += `M${x},${46 - a}V${46 + a}`; } return `<svg viewBox="0 0 400 92" preserveAspectRatio="none"><path d="${d}" stroke="#62c9a8" stroke-width="4"/></svg>`; };
-  const C = ['#7c5cc6', '#c2607e', '#d98a4a', '#ffcf7d'], D = ['#43356f', '#6a3547', '#6f4727', '#6b5630'], tl = el('div', 'tl', '<div class="top"><div class="who"><img alt="" src=""><span></span></div><div class="when"></div><div class="what"></div></div><div class="tracks"></div><div class="head"></div>');
+  const C = ['#7c5cc6', '#c2607e', '#d98a4a', '#ffcf7d'], D = ['#43356f', '#6a3547', '#6f4727', '#6b5630'], tl = el('div', 'tl', '<div class="top"><div class="who"><img alt=""><span></span></div><div class="when"></div><div class="what"></div></div><div class="tracks"></div><div class="head"></div>');
   const clips = STORY.map((s, i) => { const b = el('button', 'clip', `<span class="y">${s.year}</span><span class="n">${s.title}</span><span class="w">${wave(i)}</span>`); b.style.cssText = `--c:${C[i]};--d:${D[i]};${i === 3 ? '--t:#1a0f33' : ''}`; b.onclick = () => { auto = false; pick(i); goal = i + .9; }; $('.tracks', tl).append(b); return b; });
   let k = -1, head = .1, goal = null, auto = false, on = false;
   const text = i => { const s = STORY[i], im = $('.who img', tl); im.setAttribute('src', LOGOS[i] || ''); $('.who span', tl).textContent = s.title; $('.when', tl).textContent = `${s.role}, ${s.when}`; $('.what', tl).textContent = LINES[i]; };
@@ -384,12 +403,46 @@ function showV() {
 }
 const closeV = () => { $('#v-box video')?.pause(); $('#v-box').innerHTML = ''; V.hidden = true; sections.reels.resume(); }, turnV = d => { vi = mod(vi + d, vl.length); showV(); };
 $('#view .x').onclick = shutLayer; $('#view .l').onclick = () => turnV(-1); $('#view .r').onclick = () => turnV(1); V.onclick = e => { if (e.target === V || e.target.id === 'v-box') shutLayer(); };
-const over = () => !V.hidden || !$('#card').hidden, picking = () => $('#pick').classList.contains('on');
+const over = () => !V.hidden || !$('#card').hidden || !$('#case').hidden, picking = () => $('#pick').classList.contains('on');
+
+/* ---------- a case study, opened as a page of its own ---------- */
+const CP = $('#case'); let caseOff = null;
+function openCase(k) { if (CP.hidden) { layer(closeCase); CP.hidden = false; sections.reels.pause(); } fillCase(k); $('.x', CP).focus({ preventScroll: true }); }
+function closeCase() { caseOff?.(); caseOff = null; CP.hidden = true; $('.col', CP).innerHTML = ''; }
+function fillCase(k) {
+  caseOff?.(); const c = CASES[k], nx = CASES[mod(k + 1, CASES.length)], col = $('.col', CP), tool = t => TOOLS.find(x => x.key === t);
+  const shot = (s, n) => `<figure><div class="ph">${s.clip ? `<video muted loop playsinline preload="none" poster="${s.poster}" src="${s.clip}"></video>` : `<img alt="" loading="lazy" src="${s.poster}">`}</div>${s.h ? `<figcaption><b><u>${n}</u>${s.h}</b><span>${s.p}</span></figcaption>` : ''}</figure>`;
+  const head = c.title.replace(/\S+$/, `<em>${c.key}</em>`), hero = c.show[0];
+  col.innerHTML = `<header><div><small>Case study</small><h1>${head}</h1><p>${c.job}</p><dl><dt>Client</dt><dd>${c.label}</dd><dt>I made</dt><dd>${c.made}</dd><dt>Tools</dt><dd class="tl2">${c.tools.map(t => `<img src="${tool(t).icon}" alt="${tool(t).name}" title="${tool(t).name}">`).join('')}</dd></dl></div><button type="button" class="ph film hero" aria-label="Play ${hero.title}"><video muted loop playsinline preload="none" poster="${hero.poster}" src="${hero.loop}"></video>${eye(hero)}</button></header>
+  <section class="two"><div><h2>The <em>Problem</em></h2><p>${c.problem}</p></div><div><h2>My <em>Idea</em></h2><p>${c.idea}</p></div></section>
+  <section><h2>${c.how}</h2><div class="trio">${c.steps.map((s, i) => shot(s, i + 1)).join('')}</div></section>
+  ${c.compare ? `<section class="cmp"><div class="ab ph"><canvas width="540" height="960"></canvas><i class="ln"></i><b class="a">Raw</b><b class="b">Edited</b><input type="range" min="0" max="100" value="50" step=".5" aria-label="Compare raw and edited"></div><div><h2>${c.compare.h}</h2><p>${c.compare.p}</p></div></section>` : ''}
+  ${c.more ? `<section><h2>${c.more.h}</h2><p class="mid">${c.more.p}</p><div class="trio">${c.more.clips.map(s => shot(s)).join('')}</div></section>` : ''}
+  ${c.result ? `<section class="res"><strong>${c.result.big}</strong><p>${c.result.p}</p><button type="button" class="pill see">Watch it</button></section>` : ''}${c.say ? `<section class="res"><h2>${c.say}</h2></section>` : ''}
+  <section><h2>More for <em>${c.label}</em></h2><div class="strip" style="--n:${Math.min(6, Math.max(4, c.all.length))}">${c.all.map((it, i) => `<button type="button" class="ph${it.type === 'video' ? ' film' : ''}" data-i="${i}" aria-label="${it.title}"><img alt="" loading="lazy" src="${it.card || it.poster}">${eye(it)}</button>`).join('')}</div></section>
+  <section class="end"><h2>Want one like <em>This?</em></h2><div class="pills"><a class="pill on" target="_blank" rel="noopener" href="https://wa.me/${PHONE.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi Ronak, I saw your ${c.label} case study. I want something like this.`)}">WhatsApp me</a><button type="button" class="pill nx">Next: ${nx.label}</button></div></section>`;
+  CP.scrollTop = 0; $('.hero', col).onclick = () => view(c.show, 0); $$('.strip button', col).forEach(b => { b.onclick = () => view(c.all, +b.dataset.i); }); $('.nx', col).onclick = () => fillCase(mod(k + 1, CASES.length)); if (c.result) $('.see', col).onclick = () => view(c.show, c.show.findIndex(x => x.id === c.result.item));
+  // clips play only while they can be seen; text and frames come up softly once
+  const io = new IntersectionObserver(L => L.forEach(e => { const v = e.target; e.isIntersecting && !calm ? v.play().catch(() => {}) : v.pause(); }), { root: CP, threshold: .2 }); $$('video', col).forEach(v => io.observe(v));
+  const up = new IntersectionObserver(L => L.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); up.unobserve(e.target); } }), { root: CP, threshold: .12 }); $$('header, section', col).forEach(x => up.observe(x));
+  let raf = 0; const box = $('.ab', col), vid = document.createElement('video');
+  if (box) {      // raw and edited sit side by side in one video, so they are always the same moment
+    const cv = $('canvas', box), g = cv.getContext('2d', { alpha: false }), rg = $('input', box), im = new Image(); let mine = false, on = false, x = .5, t0 = performance.now();
+    Object.assign(vid, { muted: true, loop: true, playsInline: true, preload: 'none', src: c.compare.src }); im.src = c.compare.poster;
+    const draw = () => { const s = vid.readyState > 1 ? vid : im.complete && im.width ? im : null; if (!s) return; const X = Math.round(x * 540); if (X) g.drawImage(s, 0, 0, X, 960, 0, 0, X, 960); if (X < 540) g.drawImage(s, 540 + X, 0, 540 - X, 960, X, 0, 540 - X, 960); box.style.setProperty('--x', x * 100 + '%'); };
+    const loop = t => { if (!on) return; if (!mine && !calm) { x = .5 + .32 * Math.sin((t - t0) / 1100); rg.value = x * 100; } draw(); raf = requestAnimationFrame(loop); };
+    rg.oninput = () => { mine = true; x = rg.value / 100; draw(); }; rg.onpointerdown = () => { mine = true; }; im.onload = draw;
+    new IntersectionObserver(L => { const now = L[L.length - 1].isIntersecting; if (now === on) return; on = now; if (on) { if (!calm) vid.play().catch(() => {}); raf = requestAnimationFrame(loop); } else vid.pause(); }, { root: CP, threshold: .15 }).observe(box);
+  }
+  caseOff = () => { io.disconnect(); up.disconnect(); cancelAnimationFrame(raf); vid.pause(); vid.removeAttribute('src'); $$('video', col).forEach(v => v.pause()); };
+}
+$('#case .x').onclick = shutLayer;
 
 /* ---------- one gesture = one section ---------- */
 let quiet = 0, peak = 0, sum = 0, spent = false, spentDir = 0, side = 0;
 const same = d => !flow && moving() && !near() && d === Math.sign(S[stop] - pos);
 addEventListener('wheel', e => {
+  if (!CP.hidden && V.hidden) return;      // an open case study scrolls like a normal page
   if (e.target.closest?.('.chips') && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); if (e.ctrlKey || over()) return; if (picking()) { if (Math.abs(e.deltaY) > 6) sections.toolkit.close(); quiet = performance.now(); spent = true; spentDir = Math.sign(e.deltaY); peak = Math.max(peak, Math.abs(e.deltaY)); return; }
   const now = performance.now(), m = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3) { if (now - side > 420 && Math.abs(e.deltaX) > 14) { side = now; sections[cur()]?.step?.(Math.sign(e.deltaX)); } else if (Math.abs(e.deltaX) > 3) side = Math.max(side, now - 300); return; }
@@ -406,7 +459,7 @@ addEventListener('touchmove', e => {
 }, { passive: false });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; const h = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (!V.hidden) { if (e.key === 'Escape') shutLayer(); else if (h) { e.preventDefault(); turnV(h); } return; } if (!$('#card').hidden) { if (e.key === 'Escape') shutLayer(); return; }
+  if (!V.hidden) { if (e.key === 'Escape') shutLayer(); else if (h) { e.preventDefault(); turnV(h); } return; } if (!$('#card').hidden || !CP.hidden) { if (e.key === 'Escape') shutLayer(); return; }
   if (picking()) { if (h) sections.toolkit.turn(h); else if (e.key === 'Escape' || e.key.startsWith('Arrow')) sections.toolkit.close(); if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Tab') return; }
   if (h) { sections[cur()]?.step?.(h); return; } if (e.key === ' ' && e.target.closest?.('button, a')) return;
   const d = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (e.key === 'Home' || e.key === 'End') return go(e.key === 'Home' ? 1 : LAST);
